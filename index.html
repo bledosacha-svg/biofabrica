@@ -386,6 +386,8 @@
     table{color:#111} th{background:#eee;color:#333} td{border-bottom:1px solid #ddd}
     .report-meta{color:#555}
   }
+/* Ensayos fuera de la interfaz (dic 2026): los datos siguen guardados en la base */
+.sin-ensayos{display:none!important}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -429,7 +431,7 @@
       <nav class="tabs" data-nav="vivero">
         <button data-tab="v-panel" class="active">Panel</button>
         <button data-tab="v-registro">Registro</button>
-        <button data-tab="v-ens">Ensayos</button>
+        <button data-tab="v-ens" class="sin-ensayos">Ensayos</button>
         <button data-tab="v-rep">Reportes</button>
       </nav>
 
@@ -529,7 +531,7 @@
             <div><label>Estacas por jiffi</label><input autocomplete="off" type="number" id="n-epj" min="1" value="2"></div>
             <div><label>Estacas por bolsa</label><input autocomplete="off" type="number" id="n-epb" min="1" value="1"></div>
             <input autocomplete="off" type="hidden" id="n-jtunel">
-            <div><label>Ensayo</label><select id="n-ensayo"></select></div>
+            <div class="sin-ensayos"><label>Ensayo</label><select id="n-ensayo"></select></div>
             <div style="grid-column:span 3"><label>Nota</label><input autocomplete="off" type="text" id="n-nota" placeholder="Observaciones"></div>
             <div class="wide"><button class="btn primary" id="n-add">Registrar lote en túnel</button></div>
           </div>
@@ -546,7 +548,7 @@
             <div><label>Tipo</label><select id="f-tipo">
               <option value="">Todos</option><option>Clon élite</option><option>Apodandra (patrón)</option>
               <option>Tolerante</option><option>Injerto</option><option>Otro</option></select></div>
-            <div><label>Ensayo</label><select id="f-ensayo"><option value="">Todos</option></select></div>
+            <div class="sin-ensayos"><label>Ensayo</label><select id="f-ensayo"><option value="">Todos</option></select></div>
           </div>
           <div class="scroll"><table id="lotes-table"></table></div>
         </div>
@@ -557,7 +559,7 @@
         </div>
       </section>
 
-      <section class="view" id="v-ens">
+      <section class="view sin-ensayos" id="v-ens">
         <div class="card no-print" id="ens-vivero-card">
           <h2>Nuevo ensayo de vivero</h2>
           <div class="grid g2">
@@ -611,7 +613,7 @@
 <button class="btn ghost" data-repv="clon">Desempeño por clon<small>Qué clon prende y sobrevive mejor</small></button>
 <button class="btn ghost" data-repv="tipos">Por tipo de material<small>Clon élite, injerto, patrón...</small></button>
 <button class="btn ghost" data-repv="apodandra">Patrones · Apodandra<small>Producción del patrón, aparte</small></button>
-<button class="btn ghost" data-repv="ensayos">Ensayos del vivero<small>Resultados de los ensayos registrados</small></button>
+<button class="btn ghost sin-ensayos" data-repv="ensayos">Ensayos del vivero<small>Resultados de los ensayos registrados</small></button>
             </div>
             <button class="btn gold" data-repv="completo">Informe completo del vivero<small>Todo lo anterior en un solo documento</small></button>
           </div>
@@ -627,7 +629,7 @@
         <button data-tab="c-mapa" class="active">Mapa</button>
         <button data-tab="c-resumen">Resumen</button>
         <button data-tab="c-jardin">Jardín clonal</button>
-        <button data-tab="c-ens">Ensayos</button>
+        <button data-tab="c-ens" class="sin-ensayos">Ensayos</button>
         <button data-tab="c-hist">Historial</button>
         <button data-tab="c-rep">Reportes</button>
       </nav>
@@ -725,7 +727,7 @@
         </div>
       </section>
 
-      <section class="view" id="c-ens">
+      <section class="view sin-ensayos" id="c-ens">
         <div class="card">
           <h2>Registrar ensayo de campo</h2>
           <p class="hint">Marca los clones y luego toca los puntos que participan. No hay que escribir códigos.</p>
@@ -771,7 +773,7 @@
             <button class="btn ghost" data-filter="resiembra">Resiembras</button>
             <button class="btn ghost" data-filter="muerte">Muertes</button>
             <button class="btn ghost" data-filter="vareta">Varetas</button>
-            <button class="btn ghost" data-filter="ensayo">Ensayos</button>
+            <button class="btn ghost sin-ensayos" data-filter="ensayo">Ensayos</button>
             <button class="btn ghost" data-filter="ajuste">Ajustes</button>
           </div>
           <div id="log-list"></div>
@@ -796,7 +798,7 @@
             <div class="rep-grupo"><h4>Qué se perdió y se repuso</h4>
 <button class="btn ghost" data-repc="muertas">Plantas muertas<small>Dónde y cuándo se perdieron</small></button>
 <button class="btn ghost" data-repc="resiembras">Resiembras<small>Puntos que se volvieron a sembrar</small></button>
-<button class="btn ghost" data-repc="ensayos">Ensayos de campo<small>Resultados de los ensayos registrados</small></button>
+<button class="btn ghost sin-ensayos" data-repc="ensayos">Ensayos de campo<small>Resultados de los ensayos registrados</small></button>
             </div>
             <button class="btn gold" data-repc="completo">Informe completo del lote<small>Todo lo anterior en un solo documento</small></button>
           </div>
@@ -858,8 +860,8 @@
     <button class="btn violet full" id="d-vareta" style="margin-top:8px">+ Registrar cosecha</button>
     <div id="d-vareta-lista" style="margin-top:9px"></div>
   </div>
-  <div class="field"><label>Ensayo</label><select id="d-ensayo"></select></div>
-  <div class="field"><label>Grupo dentro del ensayo</label><input autocomplete="off" type="text" id="d-grupo" placeholder="Tratamiento / Testigo"></div>
+  <div class="field sin-ensayos"><label>Ensayo</label><select id="d-ensayo"></select></div>
+  <div class="field sin-ensayos"><label>Grupo dentro del ensayo</label><input autocomplete="off" type="text" id="d-grupo" placeholder="Tratamiento / Testigo"></div>
   <div class="field"><label>Nota</label><textarea id="d-nota" placeholder="Observaciones del punto…"></textarea></div>
   <div class="dactions">
     <button class="btn primary full" id="d-save">Guardar</button>
@@ -950,7 +952,7 @@
     <div id="ls-lista" style="margin-top:9px"></div>
   </div>
   <div class="field"><label>Responsable</label><input autocomplete="off" type="text" id="l-resp"></div>
-  <div class="field"><label>Ensayo</label><select id="l-ensayo"></select></div>
+  <div class="field sin-ensayos"><label>Ensayo</label><select id="l-ensayo"></select></div>
   <div class="field"><label>Nota</label><textarea id="l-nota"></textarea></div>
   <div class="dactions"><button class="btn primary full" id="l-save">Guardar cambios</button>
     <button class="btn ghost" id="l-close">Cerrar</button></div>
@@ -1920,7 +1922,7 @@ function aplicarDefaults(){
   const modAct=document.querySelector('.mods button.active');
   if(modAct&&modAct.dataset.mod==='campo'&&t) t.textContent=cfg.nombreLote||'Investigación 6';
   const resg=document.getElementById('inicio-resumen');
-  if(resg) resg.textContent=`${data.lotes.length} lotes · ${totalPuntos()} puntos · ${data.ensVivero.length+data.ensCampo.length} ensayos`;
+  if(resg) resg.textContent=`${data.lotes.length} lotes · ${totalPuntos()} puntos`;
   const resv=document.getElementById('viv-resumen');
   if(resv){ const d=cfg.dur||{tunel:21,endure:7,polis:14};
     resv.textContent=`Ciclo: ${d.tunel}+${d.endure}+${d.polis} días`; }
@@ -1972,8 +1974,7 @@ function llenarSelects(){
     '<option value="todasvivas">Todas las vivas</option>'+
     '<option value="sembrados">Solo sembrados</option>'+
     '<option value="resembrados">Solo resembrados</option><option value="muertos">Solo muertos</option>'+
-    '<option value="sinsembrar">Sin sembrar</option><option value="convaretas">Con varetas cosechadas</option>'+
-    (data.ensCampo.length?'<optgroup label="Ensayos">'+data.ensCampo.map(e=>`<option value="ens:${esc(e.nombre)}">${esc(e.nombre)}</option>`).join('')+'</optgroup>':'');
+    '<option value="sinsembrar">Sin sembrar</option><option value="convaretas">Con varetas cosechadas</option>';
   rs.value=rv; if(rs.selectedIndex<0){rs.value='todo';resaltarModo='todo';}
 }
 
@@ -2868,7 +2869,7 @@ function renderLotes(){
   const colsJ = det ? ['Jiffis J7c','Jiffis Jc'].concat(hj?['Jiffis total']:[]) : (hj?['Jiffis']:[]);
   /* las bolsas van antes de los jiffis */
   const cols=['Editar','Clon','Tipo','Etapa','F. túnel'].concat(hb?['Bolsas']:[]).concat(colsJ).concat(amb?['Total']:[])
-    .concat(['F. C.E.','Pasaron','F. polis.','Pasaron','F. campo','Sembradas','Lote destino','Prend.','Total %','Ensayo']);
+    .concat(['F. C.E.','Pasaron','F. polis.','Pasaron','F. campo','Sembradas','Lote destino','Prend.','Total %']);
   t.innerHTML='<thead><tr>'+cols.map(c=>`<th>${c}</th>`).join('')+'</tr></thead><tbody>'+
     (rows.length?rows.map(l=>{ const e=etapaDe(l);
       let f=`<tr class="clickrow" data-id="${esc(l.id)}">
@@ -2891,8 +2892,7 @@ function renderLotes(){
       if(amb) f+=`<td>${contDe(l)||'—'}</td>`;
       f+=`<td>${fmtF(l.f_ce)}</td><td>${l.j_ce?num(l.j_ce):'—'}</td><td>${fmtF(l.f_polis)}</td><td>${l.p_polis?num(l.p_polis):'—'}</td>
         <td>${fmtF(l.f_campo)}</td><td>${l.p_campo?num(l.p_campo):'—'}</td><td>${esc(l.lote_destino||'—')}</td>
-        <td>${pctTxt(num(l.j_ce),contDe(l))}</td><td>${pctTxt(num(l.p_campo),contDe(l))}</td>
-        <td>${esc(l.ensayo||'—')}</td></tr>`;
+        <td>${pctTxt(num(l.j_ce),contDe(l))}</td><td>${pctTxt(num(l.p_campo),contDe(l))}</td></tr>`;
       return f; }).join('')
     :`<tr><td colspan="${cols.length}" style="color:var(--muted);text-align:center;padding:26px">Ningún lote coincide con el filtro.</td></tr>`)+'</tbody>';
   t.querySelectorAll('tr[data-id]').forEach(tr=>tr.addEventListener('click',()=>abrirLote(tr.dataset.id)));
