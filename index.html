@@ -13,7 +13,7 @@
     --ink:#ece7d7; --muted:#8fa48f; --muted2:#6d826f;
     --viva:#5bbf62; --muerta:#cd5a3a; --resem:#e2a83f; --vacia:#3d4a3c;
     --tunel:#7fb4d4; --endure:#e0a06a; --polis:#5bbf62; --campo:#d9b44a;
-    --accent:#d9b44a; --accent-dim:#5b4f2a; --alerta:#cd5a3a; --vareta:#9b8ec4;
+    --accent:#d9b44a; --accent-dim:#5b4f2a; --alerta:#cd5a3a; --vareta:#9b8ec4; --fruto:#8a5a2b;
     --pt:26px; --radius:12px;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -114,6 +114,9 @@
   .pt.g-test{outline:2px dashed #fff;outline-offset:1px}
   .pt.tienevareta::after{content:'';position:absolute;top:1px;right:1px;width:5px;height:5px;
     border-radius:50%;background:var(--vareta);box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+  /* punto café abajo a la derecha: la planta tiene cosecha de fruto seco */
+  .pt.tienefruto::before{content:'';position:absolute;bottom:1px;right:1px;width:5px;height:5px;
+    border-radius:50%;background:var(--fruto);box-shadow:0 0 0 1px rgba(255,255,255,.75)}
   .nonum .pt{font-size:0}
   /* el clon identifica la planta: se ve aunque se oculten los números */
   .nonum .grid.porclon .pt{font-size:11px}
@@ -694,8 +697,8 @@
         </div>
 
         <div class="card">
-          <h2>Frutos en el lote <span class="sm">(verdes y secos por punto)</span></h2>
-          <p class="hint">Resultado de las verificaciones registradas en cada punto del mapa.</p>
+          <h2>Frutos en el lote <span class="sm">(conteo de verdes y cosecha de fruto seco por punto)</span></h2>
+          <p class="hint">Verdes: el último conteo de cada planta. Secos: la suma de las cosechas registradas.</p>
           <div class="scroll"><table id="jc-frutos"></table></div>
         </div>
 
@@ -773,6 +776,7 @@
             <button class="btn ghost" data-filter="resiembra">Resiembras</button>
             <button class="btn ghost" data-filter="muerte">Muertes</button>
             <button class="btn ghost" data-filter="vareta">Varetas</button>
+            <button class="btn ghost" data-filter="cosechafruto">Cosecha de fruto</button>
             <button class="btn ghost sin-ensayos" data-filter="ensayo">Ensayos</button>
             <button class="btn ghost" data-filter="ajuste">Ajustes</button>
           </div>
@@ -793,6 +797,7 @@
             </div>
             <div class="rep-grupo"><h4>Qué se cosechó</h4>
 <button class="btn ghost" data-repc="varetas">Cosecha de varetas<small>Varetas y estacas obtenidas, punto por punto</small></button>
+<button class="btn ghost" data-repc="frutos">Cosecha de fruto seco<small>Frutos secos y gramos por planta y por clon</small></button>
 <button class="btn ghost" data-repc="madres">Plantas madre<small>Acumulado y días desde el último corte</small></button>
             </div>
             <div class="rep-grupo"><h4>Qué se perdió y se repuso</h4>
@@ -839,15 +844,25 @@
     <button class="btn gold full" id="d-resiembra">+ Registrar resiembra</button>
     <div id="d-resiembra-lista" style="margin-top:8px"></div></div>
   <div class="stage-block">
-    <h4><span class="fdot" style="background:var(--viva)"></span>Frutos (verificación)</h4>
-    <div class="field"><label>Fecha de la verificación</label>
-      <div class="date-row"><input autocomplete="off" type="date" id="d-ffruto"><button class="btn ghost btn-hoy" id="d-ffruto-hoy">Hoy</button></div></div>
+    <h4><span class="fdot" style="background:var(--desarrollo)"></span>Conteo de frutos verdes</h4>
     <div class="grid g2">
+      <div><label>Fecha del conteo</label>
+        <div class="date-row"><input autocomplete="off" type="date" id="d-ffruto"><button class="btn ghost btn-hoy" id="d-ffruto-hoy">Hoy</button></div></div>
       <div><label>Frutos verdes</label><input autocomplete="off" type="number" id="d-verdes" min="0" placeholder="0"></div>
-      <div><label>Frutos secos</label><input autocomplete="off" type="number" id="d-secos" min="0" placeholder="0"></div>
     </div>
-    <button class="btn full" id="d-fruto" style="background:var(--viva);color:#0d1a0d;margin-top:8px">+ Registrar verificación</button>
+    <button class="btn ghost full" id="d-fruto" style="margin-top:8px">+ Registrar conteo</button>
     <div id="d-fruto-lista" style="margin-top:9px"></div>
+  </div>
+  <div class="stage-block">
+    <h4><span class="fdot" style="background:var(--fruto)"></span>Cosecha de fruto seco</h4>
+    <div class="field"><label>Fecha de la cosecha</label>
+      <div class="date-row"><input autocomplete="off" type="date" id="d-fcosfr"><button class="btn ghost btn-hoy" id="d-fcosfr-hoy">Hoy</button></div></div>
+    <div class="grid g2">
+      <div><label>Frutos secos cosechados</label><input autocomplete="off" type="number" id="d-secos" min="0" placeholder="0"></div>
+      <div><label>Peso en gramos</label><input autocomplete="off" type="number" id="d-gsecos" min="0" step="any" placeholder="opcional"></div>
+    </div>
+    <button class="btn full" id="d-cosfr" style="background:var(--fruto);color:#fff;margin-top:8px">+ Registrar cosecha de fruto</button>
+    <div id="d-cosfr-lista" style="margin-top:9px"></div>
   </div>
   <div class="stage-block">
     <h4><span class="fdot" style="background:var(--vareta)"></span>Cosecha de varetas</h4>
@@ -1112,7 +1127,7 @@ const REFRESH_SEG = 40;
 
 const USE_SHEET = !!sb;
 const KEY = 'sistema-propagacion-v1';
-const CFG_DEF={colores:{desarrollo:'#3fa64a',viva:'#e2a83f',resem:'#e2a83f',muerta:'#cd5a3a',vacia:'#5b665d'},
+const CFG_DEF={colores:{desarrollo:'#3fa64a',viva:'#e6c84a',resem:'#e8823a',muerta:'#cd5a3a',vacia:'#5b665d'},
   ptSize:26, mostrarNum:true, guia:true, surcos:null,
   nombreLote:'Investigación 6',
   dur:{tunel:21,endure:7,polis:14},
@@ -1329,6 +1344,12 @@ function migrarCfg(c){
   if(!c.migGris){
     if(c.colores.vacia==='#3d4a3c'||c.colores.vacia==='#8a3a2a'||!c.colores.vacia) c.colores.vacia='#5b665d';
     c.migGris=true; c._migGrisNueva=true;
+  }
+  /* sembrada y resembrada se separan (dic 2026): sembrada amarilla, resembrada naranja.
+     Una sola vez y solo si seguían con el mismo color; un color elegido en Ajustes se respeta. */
+  if(!c.migResem){
+    if(c.colores.viva===c.colores.resem||!c.colores.resem){ c.colores.viva='#e6c84a'; c.colores.resem='#e8823a'; }
+    c.migResem=true; c._migGrisNueva=true;
   }
   if(!c||!c.surcos) return c;
   c.surcos.forEach(su=>{
@@ -1684,14 +1705,26 @@ function sembrarMadresDef(){
       registros:[],nota:'',creado:nowStamp()}); pend.madres[c]=true; n++; } });
   return n;
 }
-/* ═══ FRUTOS por punto (verdes y secos, cada verificación) ═══ */
+/* ═══ FRUTOS por punto ═══
+   Desde dic 2026 se separan dos cosas, ambas guardadas en pt.frutos:
+   • conteo de frutos verdes: {f, verdes}
+   • cosecha de fruto seco:   {f, secos, g (gramos, opcional), tipo:'cosecha'}
+   Las verificaciones viejas que traían frutos secos se cuentan como cosecha. */
+const ordFechaDesc=(a,b)=>String(b.f||'').localeCompare(String(a.f||''));
+function cosechasFruto(pt){ return (pt.frutos||[]).filter(r=>num(r.secos)>0); }
+function conteosVerdes(pt){ return (pt.frutos||[]).filter(r=>r.tipo!=='cosecha'&&(num(r.verdes)>0||num(r.secos)<=0)); }
+function tieneCosechaFruto(pt){ return !!pt&&cosechasFruto(pt).length>0; }
 function totFrutos(pt){
-  return (pt.frutos||[]).reduce((t,r)=>({verdes:t.verdes+num(r.verdes),secos:t.secos+num(r.secos)}),{verdes:0,secos:0});
+  const cv=conteosVerdes(pt).slice().sort(ordFechaDesc), cs=cosechasFruto(pt);
+  return {verdes:cv.length?num(cv[0].verdes):0, fVerdes:cv.length?cv[0].f:'', conteos:cv.length,
+    secos:cs.reduce((t,r)=>t+num(r.secos),0), gramos:cs.reduce((t,r)=>t+num(r.g),0), cosechas:cs.length,
+    ultCosecha:cs.length?cs.slice().sort(ordFechaDesc)[0].f:''};
 }
 function frutosCampo(){
-  let verdes=0,secos=0,rev=0;
-  Object.values(data.puntos).forEach(pt=>{ (pt.frutos||[]).forEach(r=>{ verdes+=num(r.verdes); secos+=num(r.secos); rev++; }); });
-  return {verdes,secos,rev};
+  let verdes=0,secos=0,gramos=0,cosechas=0,plantas=0,conteos=0;
+  Object.values(data.puntos).forEach(pt=>{ const t=totFrutos(pt);
+    verdes+=t.verdes; secos+=t.secos; gramos+=t.gramos; cosechas+=t.cosechas; conteos+=t.conteos; if(t.cosechas) plantas++; });
+  return {verdes,secos,gramos,cosechas,plantas,conteos,rev:conteos};
 }
 /* Punto sin ningún dato registrado (como los que crea el mapa por defecto).
    Estos solo se crean en la base si no existen; nunca reemplazan un punto real. */
@@ -1974,7 +2007,7 @@ function llenarSelects(){
     '<option value="todasvivas">Todas las vivas</option>'+
     '<option value="sembrados">Solo sembrados</option>'+
     '<option value="resembrados">Solo resembrados</option><option value="muertos">Solo muertos</option>'+
-    '<option value="sinsembrar">Sin sembrar</option><option value="convaretas">Con varetas cosechadas</option>';
+    '<option value="sinsembrar">Sin sembrar</option><option value="convaretas">Con varetas cosechadas</option><option value="confruto">Con cosecha de fruto seco</option>';
   rs.value=rv; if(rs.selectedIndex<0){rs.value='todo';resaltarModo='todo';}
 }
 
@@ -2936,6 +2969,7 @@ function renderStatsCampo(){
     <div class="stat"><div class="n" style="color:var(--resem)">${c.resem}</div><div class="l">Puntos resembrados</div></div>
     <div class="stat"><div class="n" style="color:var(--muerta)">${c.muerta}</div><div class="l">Muertas</div></div>
     <div class="stat"><div class="n" style="color:var(--vareta)">${c.varetas}</div><div class="l">Varetas cosechadas</div></div>
+    <div class="stat"><div class="n" style="color:var(--fruto)">${frutosCampo().secos}</div><div class="l">Fruto seco cosechado</div></div>
     <div class="stat"><div class="n" style="color:var(--accent)">${c.superv}%</div><div class="l">Supervivencia</div></div>`;
 }
 function pasaResaltado(s,p){
@@ -2949,6 +2983,7 @@ function pasaResaltado(s,p){
   if(resaltarModo==='resembrados') return (pt.resiembras||0)>0||pt.estado==='resem';
   if(resaltarModo==='muertos') return pt.estado==='muerta';
   if(resaltarModo==='convaretas') return (pt.cosechas||[]).length>0;
+  if(resaltarModo==='confruto') return tieneCosechaFruto(pt);
   if(resaltarModo.indexOf('ens:')===0) return (pt.ensayo||'')===resaltarModo.slice(4);
   return true;
 }
@@ -2964,7 +2999,8 @@ function renderLeyenda(){
     <span><i class="sw" style="background:var(--resem)"></i>Resembrada</span>
     <span><i class="sw" style="background:var(--muerta)"></i>Muerta</span>
     <span><i class="sw" style="background:var(--vacia)"></i>Sin sembrar</span>
-    <span><i class="sw" style="background:var(--vareta);border-radius:50%;width:9px;height:9px"></i>Con varetas</span>`;
+    <span><i class="sw" style="background:var(--vareta);border-radius:50%;width:9px;height:9px"></i>Con varetas (arriba)</span>
+    <span><i class="sw" style="background:var(--fruto);border-radius:50%;width:9px;height:9px"></i>Con cosecha de fruto (abajo)</span>`;
   if(resaltarModo.indexOf('ens:')===0)
     h+=`<span><i class="sw trat"></i>Tratamiento</span><span><i class="sw test"></i>Testigo</span>`;
   document.getElementById('map-legend').innerHTML=h;
@@ -3004,7 +3040,7 @@ function renderMapa(){
       /* si hay un clon seleccionado, se resaltan sus puntos y se atenúan los demás */
       let marca='';
       if(clonSel){ marca = (info && String(info.clon)===clonSel) ? ' delclon' : ' atenuado'; }
-      h+=`<div class="pt ${pt.estado}${borde?' borde':''}${info?'':' sinclon'}${pasaResaltado(s,p)?'':' off'}${claseGrupo(pt)}${(pt.cosechas||[]).length?' tienevareta':''}${marca}"
+      h+=`<div class="pt ${pt.estado}${borde?' borde':''}${info?'':' sinclon'}${pasaResaltado(s,p)?'':' off'}${claseGrupo(pt)}${(pt.cosechas||[]).length?' tienevareta':''}${tieneCosechaFruto(pt)?' tienefruto':''}${marca}"
         data-s="${s}" data-p="${p}"
         title="Surco ${surcoVisible(s)} · punto ${p} de ${ptsDe(s)}${(info&&info.clon)?' · Clon '+info.clon+' · planta '+info.num:' · sin sembrar'}">${etiqCasilla(s,p,info)}</div>`;
     }
@@ -3105,19 +3141,19 @@ function renderFrutosTabla(){
   Object.keys(data.puntos).forEach(id=>{
     const pt=data.puntos[id]; if(!(pt.frutos||[]).length) return;
     const [s,p]=id.split('-').map(Number), t=totFrutos(pt);
-    const ult=(pt.frutos||[]).slice().sort((a,b)=>String(b.f||'').localeCompare(String(a.f||'')))[0];
-    filas.push({s,p,clon:clonForPoint(s,p),verdes:t.verdes,secos:t.secos,rev:(pt.frutos||[]).length,ult:ult?ult.f:''});
+    filas.push({s,p,clon:clonForPoint(s,p),...t});
   });
-  filas.sort((a,b)=>(b.verdes+b.secos)-(a.verdes+a.secos));
-  const tv=filas.reduce((t,f)=>t+f.verdes,0), ts=filas.reduce((t,f)=>t+f.secos,0);
+  filas.sort((a,b)=>(b.secos-a.secos)||(b.verdes-a.verdes));
+  const tv=filas.reduce((t,f)=>t+f.verdes,0), ts=filas.reduce((t,f)=>t+f.secos,0), tg=filas.reduce((t,f)=>t+f.gramos,0);
   el.innerHTML= filas.length
-    ? `<thead><tr><th>Punto</th><th>Clon</th><th>Verdes</th><th>Secos</th><th>Total</th><th>Verificaciones</th><th>Última</th></tr></thead><tbody>`+
+    ? `<thead><tr><th>Punto</th><th>Clon</th><th>Verdes (último conteo)</th><th>Fecha del conteo</th><th>Secos cosechados</th><th>Gramos</th><th>Cosechas</th><th>Última cosecha</th></tr></thead><tbody>`+
       filas.map(f=>`<tr><td><b>${etiqPunto(f.s,f.p)}</b></td><td>${esc(f.clon)}</td>
-        <td style="color:var(--viva)"><b>${f.verdes}</b></td><td style="color:var(--muerta)">${f.secos}</td>
-        <td>${f.verdes+f.secos}</td><td>${f.rev}</td><td>${fmtF(f.ult)}</td></tr>`).join('')+
-      `<tr><td><b>TOTAL</b></td><td></td><td style="color:var(--viva)"><b>${tv}</b></td>
-        <td style="color:var(--muerta)"><b>${ts}</b></td><td><b>${tv+ts}</b></td><td></td><td></td></tr></tbody>`
-    : '<tbody><tr><td><div class="empty"><b>Sin verificaciones de frutos</b>Abre un punto del mapa y registra los frutos verdes y secos.</div></td></tr></tbody>';
+        <td style="color:var(--desarrollo)"><b>${f.verdes}</b></td><td>${fmtF(f.fVerdes)}</td>
+        <td style="color:var(--fruto)"><b>${f.secos}</b></td><td>${f.gramos?f.gramos.toLocaleString('es-CO'):'—'}</td>
+        <td>${f.cosechas}</td><td>${fmtF(f.ultCosecha)}</td></tr>`).join('')+
+      `<tr><td><b>TOTAL</b></td><td></td><td style="color:var(--desarrollo)"><b>${tv}</b></td><td></td>
+        <td style="color:var(--fruto)"><b>${ts}</b></td><td><b>${tg?tg.toLocaleString('es-CO'):'—'}</b></td><td></td><td></td></tr></tbody>`
+    : '<tbody><tr><td><div class="empty"><b>Sin frutos registrados</b>Abre un punto del mapa y registra el conteo de verdes o la cosecha de fruto seco.</div></td></tr></tbody>';
 }
 /* cuando está bloqueado, las estacas se ven pero no se pueden editar */
 let esBloqueado=false;
@@ -3219,8 +3255,10 @@ function renderJardin(){
       <div class="l">Estacas potenciales</div><div class="d">a 3 estacas por vareta</div></div>
     <div class="kpi"><div class="n" style="color:var(--resem)">${puntosListosCorte().length}</div>
       <div class="l">Listas para cosechar</div><div class="d">${dCorte()}+ días sin corte</div></div>
-    <div class="kpi"><div class="n" style="color:var(--viva)">${fr.verdes.toLocaleString('es-CO')}</div>
-      <div class="l">Frutos verdes</div><div class="d">${fr.secos} secos · ${fr.rev} verificación(es)</div></div>
+    <div class="kpi"><div class="n" style="color:var(--fruto)">${fr.secos.toLocaleString('es-CO')}</div>
+      <div class="l">Fruto seco cosechado</div><div class="d">${fr.plantas} planta(s) · ${fr.cosechas} cosecha(s)${fr.gramos?' · '+fr.gramos.toLocaleString('es-CO')+' g':''}</div></div>
+    <div class="kpi"><div class="n" style="color:var(--desarrollo)">${fr.verdes.toLocaleString('es-CO')}</div>
+      <div class="l">Frutos verdes</div><div class="d">según el último conteo de cada planta</div></div>
     <div class="kpi"><div class="n">${(data.madres||[]).length}</div>
       <div class="l">Plantas madre</div><div class="d">${mt.varetas} varetas · ${mt.estacas} estacas</div></div>
     <div class="kpi"><div class="n" style="color:var(--accent)">${estacasCampo().toLocaleString('es-CO')}</div>
@@ -3330,7 +3368,7 @@ function renderEnsCampo(){
 function renderLog(){
   const el=document.getElementById('log-list');
   const dot={siembra:'var(--viva)',resiembra:'var(--resem)',muerte:'var(--muerta)',vareta:'var(--vareta)',
-    ensayo:'var(--accent)',ajuste:'var(--muted)',lote:'var(--tunel)'};
+    ensayo:'var(--accent)',ajuste:'var(--muted)',lote:'var(--tunel)',cosechafruto:'var(--fruto)',fruto:'var(--desarrollo)'};
   const items=data.log.filter(l=>logFilter==='todos'||l.tipo===logFilter);
   el.innerHTML= items.length
     ? items.slice(0,300).map(l=>`<div class="log-item"><span class="log-dot" style="background:${dot[l.tipo]||'var(--muted)'}"></span>
@@ -3946,7 +3984,7 @@ function abrirPunto(s,p){
   document.getElementById('d-fecha').value=pt.fecha||'';
   actualizarCondiciones();
   /* las casillas de captura siempre nacen vacías, para no arrastrar el registro anterior */
-  ['d-fecha-resiembra','d-fvareta','d-nvareta','d-nestacas','d-ffruto','d-verdes','d-secos'].forEach(k=>{const e=document.getElementById(k); if(e)e.value='';});
+  ['d-fecha-resiembra','d-fvareta','d-nvareta','d-nestacas','d-ffruto','d-verdes','d-secos','d-gsecos','d-fcosfr'].forEach(k=>{const e=document.getElementById(k); if(e)e.value='';});
   document.getElementById('d-nota').value=pt.nota||'';
   document.getElementById('d-grupo').value=pt.grupo||'';
   llenarSelects(); document.getElementById('d-ensayo').value=pt.ensayo||'';
@@ -3968,21 +4006,31 @@ function listaResiembras(pt){
     : '<div class="sinfo">Sin resiembras registradas.</div>';
 }
 function listaFrutos(pt){
-  const el=document.getElementById('d-fruto-lista'); if(!el) return;
-  const fr=(pt.frutos||[]).slice().sort((a,b)=>String(b.f||'').localeCompare(String(a.f||'')));
+  const el=document.getElementById('d-fruto-lista'), el2=document.getElementById('d-cosfr-lista'); if(!el||!el2) return;
+  const cv=conteosVerdes(pt).slice().sort(ordFechaDesc), cs=cosechasFruto(pt).slice().sort(ordFechaDesc);
   const t=totFrutos(pt);
-  el.innerHTML= fr.length
-    ? `<div class="sinfo" style="margin-bottom:5px">${t.verdes} verdes · ${t.secos} secos · ${fr.length} verificación(es)</div>`+
-      fr.map((r,i)=>`<div class="hist-item"><b>${fmtF(r.f)}</b> — ${num(r.verdes)} verdes, ${num(r.secos)} secos
-        <button class="btn ghost" data-delfr="${i}" style="padding:1px 7px;font-size:11px;float:right">✕</button></div>`).join('')
-    : '<div class="sinfo">Sin verificaciones registradas.</div>';
-  el.querySelectorAll('[data-delfr]').forEach(b=>b.addEventListener('click',()=>{
+  el.innerHTML= cv.length
+    ? `<div class="sinfo" style="margin-bottom:5px">Último conteo: ${t.verdes} verdes (${fmtF(t.fVerdes)}) · ${cv.length} conteo(s)</div>`+
+      cv.map((r,i)=>`<div class="hist-item"><b>${fmtF(r.f)}</b> — ${num(r.verdes)} verdes
+        <button class="btn ghost" data-delfr="v${i}" style="padding:1px 7px;font-size:11px;float:right">✕</button></div>`).join('')
+    : '<div class="sinfo">Sin conteos de frutos verdes.</div>';
+  el2.innerHTML= cs.length
+    ? `<div class="sinfo" style="margin-bottom:5px">Total de la planta: <b>${t.secos}</b> frutos secos${t.gramos?' · '+t.gramos.toLocaleString('es-CO')+' g':''} · ${cs.length} cosecha(s)</div>`+
+      cs.map((r,i)=>`<div class="hist-item"><b>${fmtF(r.f)}</b> — ${num(r.secos)} frutos secos${num(r.g)?' · '+num(r.g).toLocaleString('es-CO')+' g':''}${r.tipo!=='cosecha'?' <span class="sm">(registrado como verificación)</span>':''}
+        <button class="btn ghost" data-delfr="s${i}" style="padding:1px 7px;font-size:11px;float:right">✕</button></div>`).join('')
+    : '<div class="sinfo">Sin cosechas de fruto seco.</div>';
+  [el,el2].forEach(box=>box.querySelectorAll('[data-delfr]').forEach(b=>b.addEventListener('click',()=>{
     if(!current)return;
-    const id=pkey(current.s,current.p), p2=data.puntos[id];
-    const r=fr[+b.dataset.delfr];
+    const id=pkey(current.s,current.p), p2=data.puntos[id], k=b.dataset.delfr;
+    const r=k[0]==='v'?cv[+k.slice(1)]:cs[+k.slice(1)];
+    if(!r) return;
+    if(!confirm('¿Borrar este registro de '+(k[0]==='v'?'conteo de frutos verdes':'cosecha de fruto seco')+' del '+fmtF(r.f)+'?')) return;
+    guardarUndo(id);
     p2.frutos=(p2.frutos||[]).filter(x=>x!==r);
-    sucioPunto(id); listaFrutos(p2); renderJardin(); toast('Verificación eliminada');
-  }));
+    p2.hist=p2.hist||[]; p2.hist.unshift({ts:nowStamp(),txt:(k[0]==='v'?'Conteo de frutos verdes borrado':'Cosecha de fruto seco borrada')+' ('+fmtF(r.f)+')'});
+    logEvent('fruto',etiqPunto(current.s,current.p),(k[0]==='v'?'Borrado el conteo de ':'Borrada la cosecha de ')+(k[0]==='v'?num(r.verdes)+' verdes':num(r.secos)+' frutos secos')+' ('+fmtF(r.f)+')');
+    sucioPunto(id); listaFrutos(p2); histPunto(p2); renderJardin(); renderMapa(); renderLog(); toast('Registro borrado');
+  })));
 }
 function listaVaretas(pt){
   const co=(pt.cosechas||[]).slice().sort((a,b)=>String(b.f||'').localeCompare(String(a.f||'')));
@@ -4102,18 +4150,37 @@ document.getElementById('d-resiembra').addEventListener('click',()=>{
 document.getElementById('d-fruto').addEventListener('click',()=>{
   if(!current)return;
   const id=pkey(current.s,current.p), pt=data.puntos[id];
-  const f=document.getElementById('d-ffruto').value;
-  const verdes=num(document.getElementById('d-verdes').value), secos=num(document.getElementById('d-secos').value);
-  if(verdes<=0&&secos<=0){ toast('Escribe cuántos frutos verdes o secos hay',true); return; }
+  const f=document.getElementById('d-ffruto').value||today();
+  const verdes=num(document.getElementById('d-verdes').value);
+  if(verdes<=0){ toast('Escribe cuántos frutos verdes tiene la planta',true); return; }
   guardarUndo(id);
-  pt.frutos=pt.frutos||[]; pt.frutos.push({f:f||today(),verdes,secos});
-  pt.hist=pt.hist||[]; pt.hist.unshift({ts:nowStamp(),txt:`Verificación de frutos: ${verdes} verdes, ${secos} secos${f?' ('+fmtF(f)+')':''}`});
-  logEvent('fruto',etiqPunto(current.s,current.p),`${verdes} verdes y ${secos} secos${f?' ('+fmtF(f)+')':''}`);
+  pt.frutos=pt.frutos||[]; pt.frutos.push({f,verdes});
+  pt.hist=pt.hist||[]; pt.hist.unshift({ts:nowStamp(),txt:`Conteo de frutos verdes: ${verdes} (${fmtF(f)})`});
+  logEvent('fruto',etiqPunto(current.s,current.p),`Conteo: ${verdes} frutos verdes (${fmtF(f)})`);
   sucioPunto(id);
-  document.getElementById('d-verdes').value=''; document.getElementById('d-secos').value=''; document.getElementById('d-ffruto').value='';
+  document.getElementById('d-verdes').value=''; document.getElementById('d-ffruto').value='';
   listaFrutos(pt); histPunto(pt); renderJardin(); renderLog();
-  toast('Verificación registrada');
+  toast('Conteo registrado');
 });
+document.getElementById('d-cosfr').addEventListener('click',()=>{
+  if(!current)return;
+  const id=pkey(current.s,current.p), pt=data.puntos[id];
+  const f=document.getElementById('d-fcosfr').value||today();
+  const secos=num(document.getElementById('d-secos').value), g=num(document.getElementById('d-gsecos').value);
+  if(secos<=0){ toast('Escribe cuántos frutos secos se cosecharon',true); return; }
+  if(f>today()){ toast('La fecha de la cosecha no puede ser futura',true); return; }
+  guardarUndo(id);
+  const reg={f,secos,tipo:'cosecha'}; if(g>0) reg.g=g;
+  pt.frutos=pt.frutos||[]; pt.frutos.push(reg);
+  const txt=`${secos} frutos secos${g>0?' ('+g.toLocaleString('es-CO')+' g)':''} · ${fmtF(f)}`;
+  pt.hist=pt.hist||[]; pt.hist.unshift({ts:nowStamp(),txt:'Cosecha de fruto seco: '+txt});
+  logEvent('cosechafruto',etiqPunto(current.s,current.p),'Cosecha de fruto seco: '+txt);
+  sucioPunto(id);
+  ['d-secos','d-gsecos','d-fcosfr'].forEach(k=>document.getElementById(k).value='');
+  listaFrutos(pt); histPunto(pt); renderJardin(); renderMapa(); renderLog();
+  toast('Cosecha de fruto registrada');
+});
+document.getElementById('d-fcosfr-hoy').addEventListener('click',()=>{document.getElementById('d-fcosfr').value=today();});
 document.getElementById('es-f-hoy').addEventListener('click',()=>{document.getElementById('es-f').value=today();});
 document.getElementById('es-buscar').addEventListener('click',()=>{ esBloqueado=false; buscarCortes(); });
 document.getElementById('cm-add').addEventListener('click',()=>{
@@ -4901,7 +4968,7 @@ function repCampo(tipo){
   if(tipo==='general') return {titulo:'Resumen general del lote',meta,
     kpis:[['Sembradas',c.sembradas],['Sin sembrar',c.sinSembrar],['Vivas hoy',c.vivas],['Puntos resembrados',c.resem],
       ['Resiembras (veces)',c.resiembrasTotal],['Muertas',c.muerta],['Supervivencia',c.superv+'%'],
-      ['Varetas cosechadas',c.varetas],['Plantas madre productivas',c.madres],['Total puntos',totalPuntos()]],tablas:[]};
+      ['Varetas cosechadas',c.varetas],['Fruto seco cosechado',frutosCampo().secos],['Plantas madre productivas',c.madres],['Total puntos',totalPuntos()]],tablas:[]};
   if(tipo==='vivas'){
     let tot=0,cv=0;
     const rows=Object.keys(agg).sort((a,b)=>(+a||99)-(+b||99)).map(cl=>{
@@ -4955,12 +5022,26 @@ function repCampo(tipo){
         ['Listas para cosechar',puntosListosCorte().length]],
       tablas:[{cols:['Surco','Clon','Punto','Cortes','Varetas','Estacas','Estacas ≈','Última cosecha','Días','Detalle (v=varetas · e=estacas)'],rows}]};
   }
+  if(tipo==='frutos'){
+    const rows=[], fr=frutosCampo(), porClon={};
+    eachPunto((pt,s,p)=>{ const cs=cosechasFruto(pt); if(!cs.length) return;
+      const t=totFrutos(pt), cl=clonForPoint(s,p)||'—';
+      porClon[cl]=porClon[cl]||{n:0,g:0,pl:0}; porClon[cl].n+=t.secos; porClon[cl].g+=t.gramos; porClon[cl].pl++;
+      rows.push(['Surco '+surcoVisible(s),'Clon '+cl,'Punto '+puntoNum(s,p),t.cosechas,t.secos,t.gramos||'—',fmtF(t.ultCosecha),
+        cs.slice().sort(ordFechaDesc).map(x=>`${fmtF(x.f)}: ${num(x.secos)}${num(x.g)?' ('+num(x.g)+' g)':''}`).join(' · ')]); });
+    return {titulo:'Cosecha de fruto seco',meta,
+      kpis:[['Frutos secos cosechados',fr.secos],['Gramos',fr.gramos||'—'],['Plantas con cosecha',fr.plantas],['Cosechas registradas',fr.cosechas],
+        ['Frutos verdes (último conteo)',fr.verdes]],
+      tablas:[{cols:['Surco','Clon','Punto','Cosechas','Frutos secos','Gramos','Última cosecha','Detalle'],rows},
+        {sub:'Por clon',cols:['Clon','Plantas con cosecha','Frutos secos','Gramos'],
+         rows:Object.keys(porClon).sort((a,b)=>(+a||99)-(+b||99)).map(cl=>['Clon '+cl,porClon[cl].pl,porClon[cl].n,porClon[cl].g||'—'])}]};
+  }
   if(tipo==='muertas'){
     const rows=[];
     eachPunto((pt,s,p)=>{ if(pt.estado!=='muerta')return;
-      rows.push(['Surco '+surcoVisible(s),clonForPoint(s,p)?'Clon '+clonForPoint(s,p):'sin clon','Punto '+puntoNum(s,p),pt.ensayo||'',pt.nota||'']); });
+      rows.push(['Surco '+surcoVisible(s),clonForPoint(s,p)?'Clon '+clonForPoint(s,p):'sin clon','Punto '+puntoNum(s,p),pt.nota||'']); });
     return {titulo:'Plantas muertas — detalle',meta,kpis:[['Total muertas',rows.length]],
-      tablas:[{cols:['Surco','Clon','Punto','Ensayo','Nota'],rows}]};
+      tablas:[{cols:['Surco','Clon','Punto','Nota'],rows}]};
   }
   if(tipo==='resiembras'){
     const rows=[]; let tot=0;
@@ -4980,11 +5061,12 @@ function repCampo(tipo){
         return [e.nombre,e.tipo||'',e.clones||'',(e.puntos||'').replace(/\n/g,' · '),trat,test,fmtF(e.fecha),e.desc||'']; })}]};
   if(tipo==='completo'){
     const g=repCampo('general'),v=repCampo('vivas'),cl=repCampo('clon'),su=repCampo('surco'),
-      va=repCampo('varetas'),mu=repCampo('muertas'),re=repCampo('resiembras'),en=repCampo('ensayos');
+      va=repCampo('varetas'),fr=repCampo('frutos'),mu=repCampo('muertas'),re=repCampo('resiembras');
     return {titulo:'Informe completo — Investigación 6',meta,kpis:g.kpis,
       tablas:[{sub:'Clon y plantas vivas',...v.tablas[0]},{sub:'Estado por clon',...cl.tablas[0]},
         {sub:'Estado por surco',...su.tablas[0]},{sub:'Cosecha de varetas',...va.tablas[0]},
-        {sub:'Plantas muertas',...mu.tablas[0]},{sub:'Resiembras',...re.tablas[0]},{sub:'Ensayos',...en.tablas[0]}]};
+        {sub:'Cosecha de fruto seco',...fr.tablas[0]},
+        {sub:'Plantas muertas',...mu.tablas[0]},{sub:'Resiembras',...re.tablas[0]}]};
   }
 }
 document.querySelectorAll('[data-repv]').forEach(b=>b.addEventListener('click',()=>pintarReporte('repv-output',repViv(b.dataset.repv))));
