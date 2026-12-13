@@ -389,6 +389,18 @@
     table{color:#111} th{background:#eee;color:#333} td{border-bottom:1px solid #ddd}
     .report-meta{color:#555}
   }
+/* Inicio con nombre y PIN (dic 2026) */
+#login{position:fixed;inset:0;z-index:200;background:rgba(10,16,11,.94);display:flex;align-items:center;justify-content:center;padding:18px}
+#login[hidden]{display:none}
+#login .caja{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px 20px;width:100%;max-width:360px}
+#login h2{margin:0 0 4px;font-family:'Space Grotesk',sans-serif}
+#login .hint{margin:0 0 14px}
+#login select,#login input{width:100%;font-size:18px}
+#login .pin{letter-spacing:.5em;text-align:center;font-family:'JetBrains Mono',monospace}
+#login .err{color:var(--muerta);font-size:13px;min-height:18px;margin-top:8px}
+#login .field{margin-bottom:12px}
+.pill.usuario{cursor:pointer;color:var(--ink)}
+.pill.usuario b{color:var(--accent);font-weight:600}
 /* Ensayos fuera de la interfaz (dic 2026): los datos siguen guardados en la base */
 .sin-ensayos{display:none!important}
 </style>
@@ -403,10 +415,23 @@
     <div class="status">
       <span class="pill" id="conn"><span class="dot"></span><span id="conn-txt">Iniciando…</span></span>
       <span class="pill" id="pend" style="display:none"></span>
+      <span class="pill usuario" id="usuario-pill" style="display:none" title="Cambiar de usuario">Registra: <b id="usuario-nombre"></b> · cambiar</span>
     </div>
   </header>
 
   <div id="loading">Cargando el sistema…</div>
+
+  <div id="login" hidden>
+    <div class="caja">
+      <h2>¿Quién registra?</h2>
+      <p class="hint">Elija su nombre y escriba su PIN de 4 números. Este teléfono lo recordará hasta que toque «cambiar».</p>
+      <div class="field"><label>Nombre</label><select id="lg-nombre"><option value="">Cargando…</option></select></div>
+      <div class="field"><label id="lg-pin-l">PIN</label><input id="lg-pin" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••"></div>
+      <div class="field" id="lg-pin2-w" hidden><label>Repita el PIN</label><input id="lg-pin2" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••"></div>
+      <button class="btn primary full" id="lg-entrar">Entrar</button>
+      <div class="err" id="lg-err"></div>
+    </div>
+  </div>
 
   <div id="app" style="display:none">
     <div class="mods">
@@ -527,7 +552,7 @@
               <option>Tolerante</option><option>Injerto</option><option>Otro</option></select></div>
             <div><label>Fecha en túnel *</label>
               <div class="date-row"><input autocomplete="off" type="date" id="n-ftunel"><button class="btn ghost btn-hoy" id="n-ftunel-hoy">Hoy</button></div></div>
-            <div><label>Responsable</label><input autocomplete="off" type="text" id="n-resp" placeholder="Quién sembró"></div>
+            <div><label>Responsable</label><select id="n-resp"></select></div>
             <div><label>Jiffis J7c (grandes)</label><input autocomplete="off" type="number" id="n-j7c" min="0" placeholder="0"></div>
             <div><label>Jiffis Jc (medianos)</label><input autocomplete="off" type="number" id="n-jc" min="0" placeholder="0"></div>
             <div><label>Bolsas</label><input autocomplete="off" type="number" id="n-btunel" min="0" placeholder="0"></div>
@@ -966,7 +991,7 @@
     <button class="btn primary full" id="ls-add" style="margin-top:8px">+ Registrar siembra</button>
     <div id="ls-lista" style="margin-top:9px"></div>
   </div>
-  <div class="field"><label>Responsable</label><input autocomplete="off" type="text" id="l-resp"></div>
+  <div class="field"><label>Responsable</label><select id="l-resp"></select></div>
   <div class="field sin-ensayos"><label>Ensayo</label><select id="l-ensayo"></select></div>
   <div class="field"><label>Nota</label><textarea id="l-nota"></textarea></div>
   <div class="dactions"><button class="btn primary full" id="l-save">Guardar cambios</button>
@@ -1117,9 +1142,19 @@ const SB_BASE = SUPABASE_URL.trim().replace(/\/+$/,'').replace(/\/rest\/v1$/,'')
    Para dejar fuera las versiones viejas: sube el número aquí y
    corre el SQL de bloqueo con el mismo número. */
 const APP_VER = 'v4';   // v4: 28/09/2026, protección contra mapa en blanco
+/* Quién registra (dic 2026). Se guarda en este teléfono hasta "cambiar".
+   La llave de sesión viaja en la cabecera x-registra y la base anota el nombre. */
+const KEY_USUARIO='biofabrica-usuario';
+let USUARIO=(()=>{ try{ const u=JSON.parse(localStorage.getItem(KEY_USUARIO)||'null'); return (u&&u.token&&u.nombre)?u:null; }catch(e){ return null; } })();
+const quien=()=>USUARIO?USUARIO.nombre:'';
+function fetchConQuien(url,init){
+  init=init||{}; const h=new Headers(init.headers||{});
+  if(USUARIO&&USUARIO.token) h.set('x-registra',USUARIO.token);
+  return fetch(url,Object.assign({},init,{headers:h}));
+}
 const sb = (SB_BASE.indexOf('http')===0 && window.supabase)
   ? window.supabase.createClient(SB_BASE, SUPABASE_ANON.trim(),
-      {global:{headers:{'x-app-ver':APP_VER}}}) : null;
+      {global:{headers:{'x-app-ver':APP_VER},fetch:fetchConQuien}}) : null;
 /* la base está configurada pero la librería no cargó (internet caído al abrir) */
 const SIN_LIBRERIA = SB_BASE.indexOf('http')===0 && !window.supabase;
 if(SIN_LIBRERIA) console.error('No cargó la librería de Supabase');
@@ -1204,7 +1239,7 @@ function corregir6B(){
     if(!virgen) return;
     if(!clonForPoint(a,b)){ pt.estado='vacia'; vac++; }
     else { pt.fecha='2026-09-15'; pt.sembrada=true;
-      pt.hist=[{ts:nowStamp(),txt:'Siembra registrada (fecha: 15/09/2026)'}]; sem++; }
+      pt.hist=[{ts:nowStamp(),por:quien(),txt:'Siembra registrada (fecha: 15/09/2026)'}]; sem++; }
     pend.pts[id]=true;
   });
   cfg.fix6B=true; pend.cfg=true; guardarLocal();
@@ -1775,7 +1810,7 @@ async function doFlush(){
   flushing=false; setConn();
 }
 function logEvent(tipo,punto,detalle,modulo){
-  const l={t:Date.now(),ts:nowStamp(),tipo,punto:punto||'',detalle,modulo:modulo||'campo'};
+  const l={t:Date.now(),ts:nowStamp(),tipo,punto:punto||'',detalle,modulo:modulo||'campo',registrado_por:quien()};
   data.log.unshift(l); if(data.log.length>900) data.log.length=900;
   pend.log.push(l); guardarLocal(); flush();
 }
@@ -1783,7 +1818,7 @@ function logEvent(tipo,punto,detalle,modulo){
    se anota en su historial; si no, la base no aceptaría el cambio (protección contra borrados). */
 function marcarPend(id,txt){
   const pt=data.puntos[id];
-  if(pt && puntoEnBlanco(serPunto(id,pt))) pt.hist=[{ts:nowStamp(),txt:txt||'Punto editado (quedó sin datos)'}];
+  if(pt && puntoEnBlanco(serPunto(id,pt))) pt.hist=[{ts:nowStamp(),por:quien(),txt:txt||'Punto editado (quedó sin datos)'}];
   pend.pts[id]=true;
 }
 const sucioPunto=id=>{ marcarPend(id); ultimoPend=Date.now(); guardarLocal(); setConn(); flush(); };
@@ -3372,7 +3407,7 @@ function renderLog(){
   const items=data.log.filter(l=>logFilter==='todos'||l.tipo===logFilter);
   el.innerHTML= items.length
     ? items.slice(0,300).map(l=>`<div class="log-item"><span class="log-dot" style="background:${dot[l.tipo]||'var(--muted)'}"></span>
-        <span class="log-ts">${esc(l.ts)}</span><span>${l.punto?`<b>${esc(l.punto)}</b> · `:''}${esc(l.detalle)}</span>
+        <span class="log-ts">${esc(l.ts)}</span><span>${l.punto?`<b>${esc(l.punto)}</b> · `:''}${esc(l.detalle)}${l.registrado_por&&l.registrado_por!=='Sin identificar'?` <span class="sm">· ${esc(l.registrado_por)}</span>`:''}</span>
         <span style="float:right;white-space:nowrap">
           <button class="btn ghost" data-logedit="${esc(String(l.t))}" title="Editar" style="padding:1px 7px;font-size:11px">✎</button>
           <button class="btn ghost" data-logdel="${esc(String(l.t))}" title="Borrar" style="padding:1px 7px;font-size:11px">✕</button>
@@ -3474,6 +3509,7 @@ document.getElementById('n-add').addEventListener('click',async()=>{
   data.lotes.unshift(lote); sucioLote(lote.id);
   logEvent('lote',null,`Lote en túnel: clon ${clon} · ${j+b} contenedores`,'vivero');
   ['n-ftunel','n-j7c','n-jc','n-btunel','n-resp','n-nota'].forEach(id=>document.getElementById(id).value='');
+  if(USUARIO) ponerResp('n-resp',USUARIO.nombre);
   limpiarClon();
   renderAll(); toast('Lote registrado');
 });
@@ -3506,7 +3542,7 @@ function abrirLote(id){
     set('l-'+e+'-bolsa', r.bolsa||''); set('l-'+e+'-j7c', r.j7c||''); set('l-'+e+'-jc', r.jc||'');
     pintarInfoEtapa(l,e);
   });
-  set('l-resp',l.resp); set('l-nota',l.nota);
+  ponerResp('l-resp',l.resp); set('l-nota',l.nota);
   ['ls-bolsa','ls-j7c','ls-jc','ls-f'].forEach(k=>set(k,''));
   /* el conteo arranca en la etapa donde está el lote hoy */
   const est0=estadoLote(l), ec=document.getElementById('lc-etapa');
@@ -4027,7 +4063,7 @@ function listaFrutos(pt){
     if(!confirm('¿Borrar este registro de '+(k[0]==='v'?'conteo de frutos verdes':'cosecha de fruto seco')+' del '+fmtF(r.f)+'?')) return;
     guardarUndo(id);
     p2.frutos=(p2.frutos||[]).filter(x=>x!==r);
-    p2.hist=p2.hist||[]; p2.hist.unshift({ts:nowStamp(),txt:(k[0]==='v'?'Conteo de frutos verdes borrado':'Cosecha de fruto seco borrada')+' ('+fmtF(r.f)+')'});
+    p2.hist=p2.hist||[]; p2.hist.unshift({ts:nowStamp(),por:quien(),txt:(k[0]==='v'?'Conteo de frutos verdes borrado':'Cosecha de fruto seco borrada')+' ('+fmtF(r.f)+')'});
     logEvent('fruto',etiqPunto(current.s,current.p),(k[0]==='v'?'Borrado el conteo de ':'Borrada la cosecha de ')+(k[0]==='v'?num(r.verdes)+' verdes':num(r.secos)+' frutos secos')+' ('+fmtF(r.f)+')');
     sucioPunto(id); listaFrutos(p2); histPunto(p2); renderJardin(); renderMapa(); renderLog(); toast('Registro borrado');
   })));
@@ -4053,7 +4089,7 @@ function listaVaretas(pt){
 function histPunto(pt){
   const it=pt.hist||[], el=document.getElementById('d-hist');
   el.innerHTML='<h4>Historial del punto</h4>'+(it.length
-    ? it.map((x,i)=>`<div class="hist-item"><b>${esc(x.ts)}</b> — ${esc(x.txt)}
+    ? it.map((x,i)=>`<div class="hist-item"><b>${esc(x.ts)}</b> — ${esc(x.txt)}${x.por?` <span class="sm">· ${esc(x.por)}</span>`:''}
         <span style="float:right;white-space:nowrap">
           <button class="btn ghost" data-hedit="${i}" title="Editar" style="padding:1px 7px;font-size:11px">✎</button>
           <button class="btn ghost" data-hdel="${i}" title="Borrar" style="padding:1px 7px;font-size:11px">✕</button>
@@ -4090,7 +4126,7 @@ function deshacer(){
   const u=undoStack.pop(); if(!u)return;
   /* si al deshacer el punto queda "en blanco", se deja constancia en su historial;
      sin eso la base no aceptaría el cambio (protección contra borrados) */
-  if(puntoEnBlanco(serPunto(u.id,u.antes))) u.antes.hist=[{ts:nowStamp(),txt:'Cambio deshecho'}];
+  if(puntoEnBlanco(serPunto(u.id,u.antes))) u.antes.hist=[{ts:nowStamp(),por:quien(),txt:'Cambio deshecho'}];
   data.puntos[u.id]=u.antes; sucioPunto(u.id);
   const [s,p]=u.id.split('-').map(Number);
   logEvent('ajuste',etiqPunto(s,p),'Cambio deshecho');
@@ -4128,7 +4164,7 @@ document.getElementById('d-siembra').addEventListener('click',()=>{
   const id=pkey(current.s,current.p), pt=data.puntos[id], f=document.getElementById('d-fecha').value;
   guardarUndo(id); pt.sembrada=true; pt.fecha=f;
   if(pt.estado==='vacia'){ pt.estado='viva'; document.querySelectorAll('#d-estados button').forEach(x=>x.classList.toggle('sel',x.dataset.e==='viva')); }
-  pt.hist=pt.hist||[]; pt.hist.unshift({ts:nowStamp(),txt:'Siembra registrada'+(f?' (fecha: '+fmtF(f)+')':'')});
+  pt.hist=pt.hist||[]; pt.hist.unshift({ts:nowStamp(),por:quien(),txt:'Siembra registrada'+(f?' (fecha: '+fmtF(f)+')':'')});
   logEvent('siembra',etiqPunto(current.s,current.p),'Siembra registrada'+(f?' ('+fmtF(f)+')':''));
   sucioPunto(id); estadoSiembra(pt); histPunto(pt);
   renderStatsCampo(); renderMapa(); renderClonTable(); renderLog(); resaltar(current.s,current.p,true);
@@ -4141,7 +4177,7 @@ document.getElementById('d-resiembra').addEventListener('click',()=>{
   pt.resiembras=(pt.resiembras||0)+1; pt.resiembrasFechas=pt.resiembrasFechas||[]; pt.resiembrasFechas.push(f);
   pt.estado='resem'; selEstado='resem'; pt.sembrada=true;
   document.querySelectorAll('#d-estados button').forEach(x=>x.classList.toggle('sel',x.dataset.e==='resem'));
-  pt.hist=pt.hist||[]; pt.hist.unshift({ts:nowStamp(),txt:`Resiembra #${pt.resiembras}${f?' (fecha: '+fmtF(f)+')':''}`});
+  pt.hist=pt.hist||[]; pt.hist.unshift({ts:nowStamp(),por:quien(),txt:`Resiembra #${pt.resiembras}${f?' (fecha: '+fmtF(f)+')':''}`});
   logEvent('resiembra',etiqPunto(current.s,current.p),`Resiembra #${pt.resiembras}${f?' ('+fmtF(f)+')':''}`);
   sucioPunto(id); listaResiembras(pt); histPunto(pt);
   renderStatsCampo(); renderMapa(); renderClonTable(); renderLog(); resaltar(current.s,current.p,true);
@@ -4155,7 +4191,7 @@ document.getElementById('d-fruto').addEventListener('click',()=>{
   if(verdes<=0){ toast('Escribe cuántos frutos verdes tiene la planta',true); return; }
   guardarUndo(id);
   pt.frutos=pt.frutos||[]; pt.frutos.push({f,verdes});
-  pt.hist=pt.hist||[]; pt.hist.unshift({ts:nowStamp(),txt:`Conteo de frutos verdes: ${verdes} (${fmtF(f)})`});
+  pt.hist=pt.hist||[]; pt.hist.unshift({ts:nowStamp(),por:quien(),txt:`Conteo de frutos verdes: ${verdes} (${fmtF(f)})`});
   logEvent('fruto',etiqPunto(current.s,current.p),`Conteo: ${verdes} frutos verdes (${fmtF(f)})`);
   sucioPunto(id);
   document.getElementById('d-verdes').value=''; document.getElementById('d-ffruto').value='';
@@ -4173,7 +4209,7 @@ document.getElementById('d-cosfr').addEventListener('click',()=>{
   const reg={f,secos,tipo:'cosecha'}; if(g>0) reg.g=g;
   pt.frutos=pt.frutos||[]; pt.frutos.push(reg);
   const txt=`${secos} frutos secos${g>0?' ('+g.toLocaleString('es-CO')+' g)':''} · ${fmtF(f)}`;
-  pt.hist=pt.hist||[]; pt.hist.unshift({ts:nowStamp(),txt:'Cosecha de fruto seco: '+txt});
+  pt.hist=pt.hist||[]; pt.hist.unshift({ts:nowStamp(),por:quien(),txt:'Cosecha de fruto seco: '+txt});
   logEvent('cosechafruto',etiqPunto(current.s,current.p),'Cosecha de fruto seco: '+txt);
   sucioPunto(id);
   ['d-secos','d-gsecos','d-fcosfr'].forEach(k=>document.getElementById(k).value='');
@@ -4224,7 +4260,7 @@ document.getElementById('d-vareta').addEventListener('click',()=>{
   guardarUndo(id);
   pt.cosechas=pt.cosechas||[]; pt.cosechas.push({f:f||today(),n,es});
   const txtEs = es>0 ? ` · ${es} estacas` : '';
-  pt.hist=pt.hist||[]; pt.hist.unshift({ts:nowStamp(),txt:`Cosecha de ${n} varetas${txtEs}${f?' ('+fmtF(f)+')':''}`});
+  pt.hist=pt.hist||[]; pt.hist.unshift({ts:nowStamp(),por:quien(),txt:`Cosecha de ${n} varetas${txtEs}${f?' ('+fmtF(f)+')':''}`});
   logEvent('vareta',etiqPunto(current.s,current.p),`${n} varetas${txtEs} cosechadas${f?' ('+fmtF(f)+')':''}`);
   sucioPunto(id);
   ['d-nvareta','d-nestacas','d-fvareta'].forEach(k=>document.getElementById(k).value='');
@@ -4248,7 +4284,7 @@ document.getElementById('d-save').addEventListener('click',()=>{
   pt.grupo=document.getElementById('d-grupo').value.trim();
   pt.hist=pt.hist||[];
   if(nuevo!==prev){
-    pt.hist.unshift({ts:nowStamp(),txt:`Cambio de estado: ${ESTADO_LABEL[prev]} → ${ESTADO_LABEL[nuevo]}${extra}`});
+    pt.hist.unshift({ts:nowStamp(),por:quien(),txt:`Cambio de estado: ${ESTADO_LABEL[prev]} → ${ESTADO_LABEL[nuevo]}${extra}`});
     logEvent(nuevo==='muerta'?'muerte':nuevo==='resem'?'resiembra':'siembra',etiqPunto(current.s,current.p),ESTADO_LABEL[nuevo]+extra);
   }
   sucioPunto(id);
@@ -4763,7 +4799,7 @@ function exportar(que){
   if(!confirm(`¿Marcar ${ids.length} planta(s) viva(s) como "en desarrollo"?\n\n${det}\n\n`+
       `Quedarán en verde en el mapa. Los totales de vivas y la supervivencia no cambian.`)) return;
   ids.forEach(id=>{ const pt=data.puntos[id]; pt.estado='desarrollo';
-    pt.hist=[{ts:nowStamp(),txt:'Cambio de estado: Viva → En desarrollo'}].concat(pt.hist||[]); pend.pts[id]=true; });
+    pt.hist=[{ts:nowStamp(),por:quien(),txt:'Cambio de estado: Viva → En desarrollo'}].concat(pt.hist||[]); pend.pts[id]=true; });
   logEvent('estado',null,`${ids.length} planta(s) viva(s) pasaron a "en desarrollo"`);
   guardarLocal(); flush(); renderAll();
   toast(`${ids.length} plantas quedaron en verde`);
@@ -5072,8 +5108,120 @@ function repCampo(tipo){
 document.querySelectorAll('[data-repv]').forEach(b=>b.addEventListener('click',()=>pintarReporte('repv-output',repViv(b.dataset.repv))));
 document.querySelectorAll('[data-repc]').forEach(b=>b.addEventListener('click',()=>pintarReporte('repc-output',repCampo(b.dataset.repc))));
 
+/* ═══ QUIÉN REGISTRA: inicio con nombre y PIN (dic 2026) ═══ */
+let RESPONSABLES=[];                 // [{id,nombre,tiene_pin}] desde la base
+function guardarUsuario(u){
+  USUARIO=u;
+  try{ if(u) localStorage.setItem(KEY_USUARIO,JSON.stringify(u)); else localStorage.removeItem(KEY_USUARIO); }catch(e){}
+  pintarUsuario();
+}
+function pintarUsuario(){
+  const p=document.getElementById('usuario-pill');
+  if(!p) return;
+  p.style.display=USUARIO?'':'none';
+  document.getElementById('usuario-nombre').textContent=USUARIO?USUARIO.nombre:'';
+  llenarResponsables();
+}
+/* desplegables de responsable (nuevo lote y ficha del lote) */
+function llenarResponsables(){
+  const nombres=RESPONSABLES.map(r=>r.nombre);
+  if(USUARIO&&nombres.indexOf(USUARIO.nombre)<0) nombres.push(USUARIO.nombre);
+  ['n-resp','l-resp'].forEach(id=>{
+    const el=document.getElementById(id); if(!el) return;
+    const v=el.value;
+    el.innerHTML='<option value="">—</option>'+nombres.map(n=>`<option>${esc(n)}</option>`).join('');
+    if(v) ponerResp(id,v);
+    else if(id==='n-resp'&&USUARIO) el.value=USUARIO.nombre;
+  });
+}
+function ponerResp(id,v){
+  const el=document.getElementById(id); if(!el) return;
+  v=String(v||'');
+  if(v&&![...el.options].some(o=>o.value===v)){ const o=document.createElement('option'); o.textContent=v; el.appendChild(o); }
+  el.value=v;
+}
+async function cargarResponsables(){
+  if(!sb) return false;
+  try{
+    const r=await sb.rpc('responsables_lista');
+    if(r.error) throw r.error;
+    RESPONSABLES=r.data||[]; llenarResponsables(); return true;
+  }catch(e){ console.error(e); return false; }
+}
+function errLogin(t){ document.getElementById('lg-err').textContent=t||''; }
+function pintarModoLogin(){
+  const id=+document.getElementById('lg-nombre').value, r=RESPONSABLES.find(x=>x.id===id);
+  const nuevo=!!r&&!r.tiene_pin;
+  document.getElementById('lg-pin2-w').hidden=!nuevo;
+  document.getElementById('lg-pin-l').textContent=nuevo?'Cree su PIN de 4 números':'PIN';
+  document.getElementById('lg-entrar').textContent=nuevo?'Crear PIN y entrar':'Entrar';
+  errLogin('');
+}
+async function mostrarLogin(){
+  const lg=document.getElementById('login'); lg.hidden=false;
+  document.getElementById('lg-pin').value=''; document.getElementById('lg-pin2').value='';
+  const sel=document.getElementById('lg-nombre');
+  if(!sb){ sel.innerHTML='<option value="">Sin conexión</option>'; errLogin('No hay conexión con la base. Revise el internet y vuelva a abrir la app.'); return; }
+  const ok=await cargarResponsables();
+  if(!ok){ sel.innerHTML='<option value="">Sin conexión</option>'; errLogin('No se pudo leer la lista de responsables. Revise el internet y toque Entrar para reintentar.'); return; }
+  sel.innerHTML='<option value="">Elija su nombre…</option>'+RESPONSABLES.map(r=>`<option value="${r.id}">${esc(r.nombre)}</option>`).join('');
+  pintarModoLogin();
+}
+async function entrar(){
+  const sel=document.getElementById('lg-nombre');
+  if(!RESPONSABLES.length){ await mostrarLogin(); return; }
+  const id=+sel.value, r=RESPONSABLES.find(x=>x.id===id);
+  const pin=document.getElementById('lg-pin').value.trim(), pin2=document.getElementById('lg-pin2').value.trim();
+  if(!r){ errLogin('Elija su nombre.'); return; }
+  if(!/^\d{4}$/.test(pin)){ errLogin('El PIN debe tener 4 números.'); return; }
+  if(!r.tiene_pin&&pin!==pin2){ errLogin('Los dos PIN no coinciden.'); return; }
+  const b=document.getElementById('lg-entrar'); b.disabled=true; errLogin('');
+  try{
+    const res=await sb.rpc(r.tiene_pin?'iniciar_sesion':'crear_pin',{p_id:id,p_pin:pin});
+    if(res.error) throw res.error;
+    const d=res.data||{};
+    if(d.ok){
+      guardarUsuario({id,nombre:d.nombre,token:d.token});
+      document.getElementById('login').hidden=true;
+      toast('Hola, '+d.nombre.split(' ')[0]+'. Sus registros quedan a su nombre.');
+      return;
+    }
+    const M={pin:'PIN equivocado. Intente de nuevo.',bloqueado:'Demasiados intentos. Espere 10 minutos o pida que le borren el PIN.',
+      ya_tiene_pin:'Esta persona ya tiene PIN. Escríbalo para entrar.',formato:'El PIN debe tener 4 números.',
+      sin_pin:'Esta persona todavía no tiene PIN: créelo ahora.',version:'Esta versión de la app ya no es válida. Recargue la página.',
+      no_existe:'Ese nombre ya no está en la lista.'};
+    errLogin(M[d.motivo]||'No se pudo entrar.');
+    if(d.motivo==='ya_tiene_pin'||d.motivo==='sin_pin'){ await cargarResponsables(); sel.value=String(id); pintarModoLogin(); errLogin(M[d.motivo]); }
+  }catch(e){ console.error(e); errLogin('No se pudo conectar con la base. Revise el internet e intente de nuevo.'); }
+  finally{ b.disabled=false; }
+}
+async function cambiarUsuario(){
+  if(!confirm('¿Cambiar de usuario? Este teléfono dejará de registrar a nombre de '+(USUARIO?USUARIO.nombre:'')+'.')) return;
+  const tok=USUARIO&&USUARIO.token;
+  guardarUsuario(null);
+  if(sb&&tok){ try{ await sb.rpc('cerrar_sesion',{p_token:tok}); }catch(e){} }
+  mostrarLogin();
+}
+async function iniciarUsuario(){
+  document.getElementById('lg-nombre').addEventListener('change',pintarModoLogin);
+  document.getElementById('lg-entrar').addEventListener('click',entrar);
+  ['lg-pin','lg-pin2'].forEach(k=>document.getElementById(k).addEventListener('keydown',e=>{ if(e.key==='Enter') entrar(); }));
+  document.getElementById('usuario-pill').addEventListener('click',cambiarUsuario);
+  pintarUsuario();
+  if(!sb) return;                      // sin base configurada no hay a quién preguntar
+  if(!USUARIO){ mostrarLogin(); return; }
+  cargarResponsables();
+  try{
+    const r=await sb.rpc('sesion_valida',{p_token:USUARIO.token});
+    /* solo si la base responde que la llave ya no vale se pide entrar otra vez;
+       si no hay internet se sigue con la persona guardada */
+    if(!r.error&&r.data&&r.data.ok===false){ guardarUsuario(null); mostrarLogin(); }
+    else if(!r.error&&r.data&&r.data.nombre&&r.data.nombre!==USUARIO.nombre) guardarUsuario(Object.assign({},USUARIO,{nombre:r.data.nombre}));
+  }catch(e){}
+}
 renderCrit(); syncSemanas(); renderEcGrupos();
 load();
+iniciarUsuario();
 </script>
 </body>
 </html>
