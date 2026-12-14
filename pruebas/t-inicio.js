@@ -5,7 +5,7 @@ module.exports=async function(ok,P){
   const clic=id=>d.getElementById(id).dispatchEvent(new w.MouseEvent('click',{bubbles:true}));
   ok(!d.getElementById('login').hidden,'sin usuario guardado pide el inicio');
   ok(typeof w.__CLIENT_OPTS.global.fetch==='function'&&w.__CLIENT_OPTS.global.headers['x-app-ver']==='v4','el cliente conserva x-app-ver y añade quién registra');
-  ok(d.querySelectorAll('#lg-nombre option').length===3,'la lista trae los responsables de la base');
+  ok(d.querySelectorAll('#lg-nombre option').length===4,'la lista trae los responsables de la base');
   const sel=d.getElementById('lg-nombre'); sel.value='1'; sel.dispatchEvent(new w.Event('change'));
   ok(!d.getElementById('lg-pin2-w').hidden,'persona sin PIN: pide crearlo y repetirlo');
   d.getElementById('lg-pin').value='5678'; d.getElementById('lg-pin2').value='5679'; clic('lg-entrar'); await esperar(50);
