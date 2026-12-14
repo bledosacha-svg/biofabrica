@@ -712,6 +712,15 @@
           <div class="scroll"><table id="cuadre-table"></table></div>
           <div class="sinfo" id="cq-nota" style="margin-top:6px"></div>
         </div>
+        <div class="card"><h2>Auditoría de registros</h2>
+          <p class="hint">Cada movimiento guardado en la app (lotes, conteos, pasos de etapa, siembras, resiembras, cosechas y cambios de estado) queda en un registro que nadie puede editar ni borrar desde la app. Descárguelo para abrirlo en Excel o en una hoja de Google y sumar por día, clon o persona.</p>
+          <div class="row" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+            <div class="field" style="max-width:200px"><label>Desde</label><input autocomplete="off" type="date" id="au-desde"></div>
+            <div class="field" style="max-width:200px"><label>Hasta</label><input autocomplete="off" type="date" id="au-hasta"></div>
+            <button class="btn" id="au-bajar" type="button">Descargar auditoría (Excel)</button>
+          </div>
+          <div class="sinfo" id="au-info" style="margin-top:6px"></div>
+        </div>
       </section>
 
       <section class="view" id="c-jardin">
@@ -5166,6 +5175,59 @@ function pintarReporte(destino,r){
   out.querySelector('[data-csv]').addEventListener('click',()=>descargarCSV(r));
   out.querySelector('[data-print]').addEventListener('click',()=>window.print());
 }
+/* ---------- auditoría: descarga para Excel ---------- */
+const AUD_COLS=[['creado','Fecha y hora'],['dia','Día'],['registrado_por','Registró'],['modulo','Módulo'],
+  ['movimiento','Movimiento'],['clon','Clon'],['lote_vivero','Lote de vivero'],['lugar_campo','Lugar en campo'],
+  ['etapa','Etapa'],['recipiente','Recipiente'],['cantidad','Cantidad'],['fecha_registro','Fecha del registro'],['detalle','Detalle']];
+function audHora(iso){
+  if(!iso) return '';
+  try{ return new Date(iso).toLocaleString('sv-SE',{timeZone:'America/Bogota'}); }catch(e){ return String(iso); }
+}
+function audDia(d){ const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(d||''); return m?m[3]+'/'+m[2]+'/'+m[1]:(d||''); }
+async function leerAuditoria(desde,hasta){
+  const T=1000, out=[];
+  for(let i=0;i<200000;){
+    let q=sb.from('auditoria').select(AUD_COLS.map(c=>c[0]).concat(['id']).join(','));
+    if(desde) q=q.gte('dia',desde);
+    if(hasta) q=q.lte('dia',hasta);
+    const r=await q.order('id').range(i,i+T-1);
+    if(r.error) return {data:null,error:r.error};
+    const f=r.data||[]; if(!f.length) break;
+    out.push(...f); i+=f.length; if(f.length<T) break;
+  }
+  return {data:out,error:null};
+}
+function csvAuditoria(filas){
+  const cel=v=>{ const s=(v===null||v===undefined)?'':String(v); return /[";\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; };
+  const num=v=>(v===null||v===undefined||v==='')?'':String(v).replace('.',',');
+  let csv='\uFEFF'+['N.º'].concat(AUD_COLS.map(c=>c[1])).join(';')+'\n';
+  filas.forEach((f,i)=>{
+    csv+=[String(i+1)].concat(AUD_COLS.map(([c])=>{
+      if(c==='creado') return cel(audHora(f.creado));
+      if(c==='dia') return cel(audDia(f.dia));
+      if(c==='cantidad') return num(f.cantidad);
+      return cel(f[c]);
+    })).join(';')+'\n';
+  });
+  return csv;
+}
+async function descargarAuditoria(){
+  const desde=document.getElementById('au-desde').value, hasta=document.getElementById('au-hasta').value;
+  const info=document.getElementById('au-info');
+  if(desde&&hasta&&desde>hasta){ toast('La fecha Desde es posterior a la fecha Hasta.',true); return; }
+  if(!sb){ toast('La auditoría solo se puede descargar con conexión a la base.',true); return; }
+  info.textContent='Leyendo la auditoría…';
+  const r=await leerAuditoria(desde,hasta);
+  if(r.error){ info.textContent=''; toast('No se pudo leer la auditoría: '+(r.error.message||r.error),true); return; }
+  const filas=r.data;
+  if(!filas.length){ info.textContent='No hay registros en esas fechas.'; return; }
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csvAuditoria(filas)],{type:'text/csv;charset=utf-8;'}));
+  a.download='Auditoria_biofabrica_'+(desde||'inicio')+'_a_'+(hasta||today())+'.csv';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  info.textContent=filas.length+' registro(s) descargado(s).';
+}
+document.getElementById('au-bajar').addEventListener('click',descargarAuditoria);
 function descargarCSV(r){
   let csv='\uFEFF'+r.titulo+'\n'+r.meta+'\n\n';
   (r.kpis||[]).forEach(k=>csv+=`${k[0]};${k[1]}\n`);
