@@ -1,6 +1,7 @@
 // Auditoría de la biofábrica en formato CSV, para leerla desde una hoja de Google con IMPORTDATA.
-// Uso: https://<proyecto>.supabase.co/functions/v1/auditoria-csv?k=<llave pública de la app>[&desde=AAAA-MM-DD]
-// La llave es la misma llave pública que usa la app; la base aplica las mismas reglas de lectura.
+// Uso: https://<proyecto>.supabase.co/functions/v1/auditoria-csv[?desde=AAAA-MM-DD]
+// La función lee con la llave pública del proyecto (la misma que usa la app), así que la base aplica
+// las mismas reglas de lectura. La hoja no necesita llevar ninguna llave en la fórmula.
 // Solo lee: no cambia nada en la base.
 
 const COLS = [
@@ -26,9 +27,9 @@ const horaLocal = (iso: string) =>
 Deno.serve(async (req: Request) => {
   if (req.method !== "GET") return new Response("Solo lectura", { status: 405 });
   const u = new URL(req.url);
-  const k = u.searchParams.get("k") || "";
+  const k = Deno.env.get("SUPABASE_ANON_KEY") || "";
   const desde = u.searchParams.get("desde") || "";
-  if (!k) return new Response("Falta la llave", { status: 401 });
+  if (!k) return new Response("La función no tiene la llave pública del proyecto", { status: 500 });
   if (desde && !/^\d{4}-\d{2}-\d{2}$/.test(desde)) return new Response("Fecha 'desde' no válida", { status: 400 });
 
   const base = (Deno.env.get("SUPABASE_URL") || "").replace(/\/+$/, "");
