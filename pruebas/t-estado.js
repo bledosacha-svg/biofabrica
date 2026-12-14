@@ -1,0 +1,36 @@
+const {abrir,esperar}=require('./abrir'); const rpcFake=require('./rpc-fake');
+module.exports=async function(ok,P){
+  const rpc=rpcFake(); rpc._S['k']=rpc._R[1];
+  const a=await abrir(P,{rpc,localStorage:{'biofabrica-usuario':JSON.stringify({id:2,nombre:'Persona Dos',token:'k'})}}); const d=a.doc, w=a.w;
+  const clic=id=>d.getElementById(id).dispatchEvent(new w.MouseEvent('click',{bubbles:true}));
+  const toast=()=>d.getElementById('toast').textContent;
+  const hoy=w.eval('today()');
+  const pt=d.querySelector('#grid .pt.desarrollo:not(.tienefruto)'); const s=pt.dataset.s, p=pt.dataset.p, id=s+'-'+p;
+  pt.dispatchEvent(new w.MouseEvent('click',{bubbles:true})); await esperar(50);
+  const wrap=d.getElementById('d-fest-wrap');
+  ok(wrap.hidden,'sin cambio de estado no pide fecha');
+  d.querySelector('#d-estados [data-e="muerta"]').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));
+  ok(!wrap.hidden,'al cambiar el estado aparece la fecha del cambio');
+  ok(d.getElementById('d-fest').value===hoy,'la fecha arranca en hoy');
+  d.querySelector('#d-causas [data-causa="Plaga"]').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));
+  const man=new Date(Date.now()+2*86400000).toISOString().slice(0,10);
+  d.getElementById('d-fest').value=man; clic('d-save'); await esperar(50);
+  ok(/no puede ser futura/.test(toast()),'rechaza una fecha futura');
+  ok(w.eval(`data.puntos['${id}'].estado`)==='desarrollo','con fecha futura no guarda');
+  d.getElementById('d-fest').value='2026-12-09'; clic('d-save'); await esperar(1500);
+  const h=w.eval(`data.puntos['${id}'].hist[0]`);
+  ok(w.eval(`data.puntos['${id}'].estado`)==='muerta','guarda el cambio a Muerta');
+  ok(h&&h.f==='2026-12-09','el historial de la planta guarda la fecha real (9 dic)');
+  ok(h&&/fecha: 09\/12\/2026/.test(h.txt),'el texto dice la fecha real');
+  const fila=(a.DB.puntos||[]).find(r=>r.id===id);
+  ok(fila&&/"f":"2026-12-09"/.test(fila.hist),'la fecha llega a la base');
+  // otro cambio sin tocar la fecha: queda hoy y sin texto de fecha
+  const pt2=d.querySelector('#grid .pt.desarrollo:not(.tienefruto)'); pt2.dispatchEvent(new w.MouseEvent('click',{bubbles:true})); await esperar(50);
+  const id2=pt2.dataset.s+'-'+pt2.dataset.p;
+  d.querySelector('#d-estados [data-e="muerta"]').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));
+  d.querySelector('#d-causas [data-causa="Guadaña"]').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));
+  clic('d-save'); await esperar(300);
+  const h2=w.eval(`data.puntos['${id2}'].hist[0]`);
+  ok(h2.f===hoy&&!/fecha:/.test(h2.txt),'si no se cambia, queda la fecha de hoy');
+  w.close();
+};

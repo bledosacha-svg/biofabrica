@@ -8,6 +8,8 @@ Estas pruebas abren `index.html` en un navegador simulado (jsdom), con una base 
 - `t-frutos.js`: cosecha de fruto seco, colores del mapa y punto café.
 - `t-siembra.js`: siembra ligada al lote de vivero y cuadre vivero–campo.
 - `t-auditoria.js`: descarga de la auditoría para Excel.
+- `t-estado.js`: fecha real del cambio de estado (por ejemplo, cuándo murió la planta).
+- `t-nombre.js`: una persona que no está en la lista escribe su nombre y crea su PIN.
 
 ## Cómo correrlas
 

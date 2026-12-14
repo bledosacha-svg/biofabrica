@@ -427,6 +427,7 @@
       <h2>¿Quién registra?</h2>
       <p class="hint">Elija su nombre y escriba su PIN de 4 números. Este teléfono lo recordará hasta que toque «cambiar».</p>
       <div class="field"><label>Nombre</label><select id="lg-nombre"><option value="">Cargando…</option></select></div>
+      <div class="field" id="lg-nuevo-w" hidden><label>Escriba su nombre y apellido</label><input id="lg-nuevo" type="text" maxlength="60" autocomplete="off" placeholder="Nombre Apellido"></div>
       <div class="field"><label id="lg-pin-l">PIN</label><input id="lg-pin" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••"></div>
       <div class="field" id="lg-pin2-w" hidden><label>Repita el PIN</label><input id="lg-pin2" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••"></div>
       <button class="btn primary full" id="lg-entrar">Entrar</button>
@@ -888,6 +889,10 @@
     <div class="d-cond" id="d-causa" hidden>
       <div class="d-cond-t">¿De qué murió? (los detalles van en la nota)</div>
       <div id="d-causas"><button type="button" data-causa="Fusarium / hongo">Fusarium / hongo</button><button type="button" data-causa="Guadaña">Guadaña</button><button type="button" data-causa="Plaga">Plaga</button><button type="button" data-causa="Sequía">Sequía</button><button type="button" data-causa="No se sabe">No se sabe</button><button type="button" data-causa="Otra">Otra</button></div>
+    </div>
+    <div class="d-cond" id="d-fest-wrap" hidden>
+      <div class="d-cond-t">¿Cuándo pasó? (fecha del cambio de estado)</div>
+      <div class="date-row"><input autocomplete="off" type="date" id="d-fest"><button type="button" class="btn ghost btn-hoy" id="d-fest-hoy">Hoy</button></div>
     </div></div>
   <div class="field"><label>Plántula de origen (vivero)</label>
     <div class="grid g2">
@@ -4414,7 +4419,11 @@ function actualizarCondiciones(){
   if(!verC) COND_DES.forEach(id=>{ document.getElementById(id).checked=false; });
   if(!verM){ causaSel=''; document.querySelectorAll('#d-causas [data-causa]').forEach(x=>x.classList.remove('sel')); }
   c.hidden=!verC; m.hidden=!verM;
+  const fw=document.getElementById('d-fest-wrap'), cambia=!!(pt && nuevo!==prev);
+  if(cambia && fw.hidden) document.getElementById('d-fest').value=today();
+  fw.hidden=!cambia;
 }
+document.getElementById('d-fest-hoy').addEventListener('click',()=>{ document.getElementById('d-fest').value=today(); });
 document.getElementById('d-causas').addEventListener('click',e=>{
   const b=e.target.closest('[data-causa]'); if(!b) return;
   causaSel=b.dataset.causa;
@@ -4555,8 +4564,11 @@ document.getElementById('d-save').addEventListener('click',()=>{
     toast('Para pasar a "En desarrollo" marca las tres condiciones: 30 cm o más, 7 hojas o más y amarrada',true); return; }
   if(nuevo==='muerta' && prev!=='muerta' && !causaSel){
     toast('Elige de qué murió (si no se sabe, marca "No se sabe")',true); return; }
-  const extra = nuevo==='desarrollo' ? ' (30 cm o más, 7 hojas o más, amarrada)'
-              : nuevo==='muerta' ? ` (causa: ${causaSel})` : '';
+  const fCambio=(nuevo!==prev && document.getElementById('d-fest').value)||today();
+  if(nuevo!==prev && fCambio>today()){ toast('La fecha del cambio de estado no puede ser futura',true); return; }
+  const extra = (nuevo==='desarrollo' ? ' (30 cm o más, 7 hojas o más, amarrada)'
+              : nuevo==='muerta' ? ` (causa: ${causaSel})` : '')
+              + (nuevo!==prev && fCambio!==today() ? ` · fecha: ${fmtF(fCambio)}` : '');
   guardarUndo(id);
   pt.estado=nuevo; pt.fecha=document.getElementById('d-fecha').value;
   pt.nota=document.getElementById('d-nota').value.trim();
@@ -4564,7 +4576,7 @@ document.getElementById('d-save').addEventListener('click',()=>{
   pt.grupo=document.getElementById('d-grupo').value.trim();
   pt.hist=pt.hist||[];
   if(nuevo!==prev){
-    pt.hist.unshift({ts:nowStamp(),por:quien(),txt:`Cambio de estado: ${ESTADO_LABEL[prev]} → ${ESTADO_LABEL[nuevo]}${extra}`});
+    pt.hist.unshift({ts:nowStamp(),por:quien(),f:fCambio,txt:`Cambio de estado: ${ESTADO_LABEL[prev]} → ${ESTADO_LABEL[nuevo]}${extra}`});
     logEvent(nuevo==='muerta'?'muerte':nuevo==='resem'?'resiembra':'siembra',etiqPunto(current.s,current.p),ESTADO_LABEL[nuevo]+extra);
   }
   sucioPunto(id);
@@ -5484,13 +5496,19 @@ async function cargarResponsables(){
     RESPONSABLES=r.data||[]; llenarResponsables(); return true;
   }catch(e){ console.error(e); return false; }
 }
+const NUEVO_RESP='nuevo';
+/* nombre escrito a mano: espacios de más fuera, cada palabra con mayúscula inicial */
+function limpiarNombre(t){
+  return String(t||'').trim().replace(/\s+/g,' ').toLowerCase().replace(/(^|[\s'-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
+}
 function errLogin(t){ document.getElementById('lg-err').textContent=t||''; }
 function pintarModoLogin(){
-  const id=+document.getElementById('lg-nombre').value, r=RESPONSABLES.find(x=>x.id===id);
-  const nuevo=!!r&&!r.tiene_pin;
+  const v=document.getElementById('lg-nombre').value, id=+v, r=RESPONSABLES.find(x=>x.id===id);
+  const otro=v===NUEVO_RESP, nuevo=otro||(!!r&&!r.tiene_pin);
+  document.getElementById('lg-nuevo-w').hidden=!otro;
   document.getElementById('lg-pin2-w').hidden=!nuevo;
   document.getElementById('lg-pin-l').textContent=nuevo?'Cree su PIN de 4 números':'PIN';
-  document.getElementById('lg-entrar').textContent=nuevo?'Crear PIN y entrar':'Entrar';
+  document.getElementById('lg-entrar').textContent=otro?'Registrarme y entrar':nuevo?'Crear PIN y entrar':'Entrar';
   errLogin('');
 }
 async function mostrarLogin(){
@@ -5500,14 +5518,17 @@ async function mostrarLogin(){
   if(!sb){ sel.innerHTML='<option value="">Sin conexión</option>'; errLogin('No hay conexión con la base. Revise el internet y vuelva a abrir la app.'); return; }
   const ok=await cargarResponsables();
   if(!ok){ sel.innerHTML='<option value="">Sin conexión</option>'; errLogin('No se pudo leer la lista de responsables. Revise el internet y toque Entrar para reintentar.'); return; }
-  sel.innerHTML='<option value="">Elija su nombre…</option>'+RESPONSABLES.map(r=>`<option value="${r.id}">${esc(r.nombre)}</option>`).join('');
+  sel.innerHTML='<option value="">Elija su nombre…</option>'+RESPONSABLES.map(r=>`<option value="${r.id}">${esc(r.nombre)}</option>`).join('')
+    +`<option value="${NUEVO_RESP}">Mi nombre no está: escribirlo</option>`;
+  document.getElementById('lg-nuevo').value='';
   pintarModoLogin();
 }
 async function entrar(){
   const sel=document.getElementById('lg-nombre');
   if(!RESPONSABLES.length){ await mostrarLogin(); return; }
-  const id=+sel.value, r=RESPONSABLES.find(x=>x.id===id);
+  const id=+sel.value, r=RESPONSABLES.find(x=>x.id===id), otro=sel.value===NUEVO_RESP;
   const pin=document.getElementById('lg-pin').value.trim(), pin2=document.getElementById('lg-pin2').value.trim();
+  if(otro) return registrarNuevo(pin,pin2);
   if(!r){ errLogin('Elija su nombre.'); return; }
   if(!/^\d{4}$/.test(pin)){ errLogin('El PIN debe tener 4 números.'); return; }
   if(!r.tiene_pin&&pin!==pin2){ errLogin('Los dos PIN no coinciden.'); return; }
@@ -5531,6 +5552,34 @@ async function entrar(){
   }catch(e){ console.error(e); errLogin('No se pudo conectar con la base. Revise el internet e intente de nuevo.'); }
   finally{ b.disabled=false; }
 }
+async function registrarNuevo(pin,pin2){
+  const nombre=limpiarNombre(document.getElementById('lg-nuevo').value);
+  if(!/^\p{L}[\p{L}'.-]*( \p{L}[\p{L}'.-]*)+$/u.test(nombre)||nombre.length<5){ errLogin('Escriba su nombre y apellido, solo con letras.'); return; }
+  const ya=RESPONSABLES.find(x=>sinTildes(x.nombre)===sinTildes(nombre));
+  if(ya){ document.getElementById('lg-nombre').value=String(ya.id); pintarModoLogin(); errLogin('Ese nombre ya está en la lista: quedó elegido arriba.'); return; }
+  if(!/^\d{4}$/.test(pin)){ errLogin('El PIN debe tener 4 números.'); return; }
+  if(pin!==pin2){ errLogin('Los dos PIN no coinciden.'); return; }
+  const b=document.getElementById('lg-entrar'); b.disabled=true; errLogin('');
+  try{
+    const res=await sb.rpc('registrar_responsable',{p_nombre:nombre,p_pin:pin});
+    if(res.error) throw res.error;
+    const d=res.data||{};
+    if(d.ok){
+      guardarUsuario({id:d.id,nombre:d.nombre,token:d.token});
+      document.getElementById('login').hidden=true;
+      cargarResponsables();
+      toast('Hola, '+d.nombre.split(' ')[0]+'. Quedó registrado y sus registros quedan a su nombre.');
+      return;
+    }
+    const M={existe:'Ese nombre ya está en la lista: elíjalo arriba y escriba su PIN.',nombre:'Escriba su nombre y apellido, solo con letras.',
+      formato:'El PIN debe tener 4 números.',limite:'Ya se registraron varias personas en la última hora. Intente más tarde.',
+      version:'Esta versión de la app ya no es válida. Recargue la página.'};
+    errLogin(M[d.motivo]||'No se pudo registrar.');
+    if(d.motivo==='existe'){ await mostrarLogin(); errLogin(M.existe); }
+  }catch(e){ console.error(e); errLogin('No se pudo conectar con la base. Revise el internet e intente de nuevo.'); }
+  finally{ b.disabled=false; }
+}
+function sinTildes(t){ return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' '); }
 async function cambiarUsuario(){
   if(!confirm('¿Cambiar de usuario? Este teléfono dejará de registrar a nombre de '+(USUARIO?USUARIO.nombre:'')+'.')) return;
   const tok=USUARIO&&USUARIO.token;

@@ -246,8 +246,9 @@ begin
      and not (sembro and o_est in ('vacia','muerta',''))
      and not (resem > 0 and new.estado = 'resem')
      and tg_op = 'UPDATE' then
-    insert into auditoria(modulo,movimiento,clon,lugar_campo,cantidad,detalle)
+    insert into auditoria(modulo,movimiento,clon,lugar_campo,cantidad,fecha_registro,detalle)
     values('campo',case when new.estado='muerta' then 'Planta muerta' else 'Cambio de estado' end,new.clon,lug,1,
+           case when coalesce(aud_json(new.hist)->0->>'txt','') like 'Cambio de estado%' then aud_fecha(coalesce(aud_json(new.hist)->0->>'f','')) else '' end,
            'De '||coalesce(nullif(o_est,''),'—')||' a '||coalesce(new.estado,''));
   end if;
   -- cosechas de varetas
