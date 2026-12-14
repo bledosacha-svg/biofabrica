@@ -888,6 +888,10 @@
     <div class="d-cond" id="d-causa" hidden>
       <div class="d-cond-t">¿De qué murió? (los detalles van en la nota)</div>
       <div id="d-causas"><button type="button" data-causa="Fusarium / hongo">Fusarium / hongo</button><button type="button" data-causa="Guadaña">Guadaña</button><button type="button" data-causa="Plaga">Plaga</button><button type="button" data-causa="Sequía">Sequía</button><button type="button" data-causa="No se sabe">No se sabe</button><button type="button" data-causa="Otra">Otra</button></div>
+    </div>
+    <div class="d-cond" id="d-fest-wrap" hidden>
+      <div class="d-cond-t">¿Cuándo pasó? (fecha del cambio de estado)</div>
+      <div class="date-row"><input autocomplete="off" type="date" id="d-fest"><button type="button" class="btn ghost btn-hoy" id="d-fest-hoy">Hoy</button></div>
     </div></div>
   <div class="field"><label>Plántula de origen (vivero)</label>
     <div class="grid g2">
@@ -4414,7 +4418,11 @@ function actualizarCondiciones(){
   if(!verC) COND_DES.forEach(id=>{ document.getElementById(id).checked=false; });
   if(!verM){ causaSel=''; document.querySelectorAll('#d-causas [data-causa]').forEach(x=>x.classList.remove('sel')); }
   c.hidden=!verC; m.hidden=!verM;
+  const fw=document.getElementById('d-fest-wrap'), cambia=!!(pt && nuevo!==prev);
+  if(cambia && fw.hidden) document.getElementById('d-fest').value=today();
+  fw.hidden=!cambia;
 }
+document.getElementById('d-fest-hoy').addEventListener('click',()=>{ document.getElementById('d-fest').value=today(); });
 document.getElementById('d-causas').addEventListener('click',e=>{
   const b=e.target.closest('[data-causa]'); if(!b) return;
   causaSel=b.dataset.causa;
@@ -4555,8 +4563,11 @@ document.getElementById('d-save').addEventListener('click',()=>{
     toast('Para pasar a "En desarrollo" marca las tres condiciones: 30 cm o más, 7 hojas o más y amarrada',true); return; }
   if(nuevo==='muerta' && prev!=='muerta' && !causaSel){
     toast('Elige de qué murió (si no se sabe, marca "No se sabe")',true); return; }
-  const extra = nuevo==='desarrollo' ? ' (30 cm o más, 7 hojas o más, amarrada)'
-              : nuevo==='muerta' ? ` (causa: ${causaSel})` : '';
+  const fCambio=(nuevo!==prev && document.getElementById('d-fest').value)||today();
+  if(nuevo!==prev && fCambio>today()){ toast('La fecha del cambio de estado no puede ser futura',true); return; }
+  const extra = (nuevo==='desarrollo' ? ' (30 cm o más, 7 hojas o más, amarrada)'
+              : nuevo==='muerta' ? ` (causa: ${causaSel})` : '')
+              + (nuevo!==prev && fCambio!==today() ? ` · fecha: ${fmtF(fCambio)}` : '');
   guardarUndo(id);
   pt.estado=nuevo; pt.fecha=document.getElementById('d-fecha').value;
   pt.nota=document.getElementById('d-nota').value.trim();
@@ -4564,7 +4575,7 @@ document.getElementById('d-save').addEventListener('click',()=>{
   pt.grupo=document.getElementById('d-grupo').value.trim();
   pt.hist=pt.hist||[];
   if(nuevo!==prev){
-    pt.hist.unshift({ts:nowStamp(),por:quien(),txt:`Cambio de estado: ${ESTADO_LABEL[prev]} → ${ESTADO_LABEL[nuevo]}${extra}`});
+    pt.hist.unshift({ts:nowStamp(),por:quien(),f:fCambio,txt:`Cambio de estado: ${ESTADO_LABEL[prev]} → ${ESTADO_LABEL[nuevo]}${extra}`});
     logEvent(nuevo==='muerta'?'muerte':nuevo==='resem'?'resiembra':'siembra',etiqPunto(current.s,current.p),ESTADO_LABEL[nuevo]+extra);
   }
   sucioPunto(id);
