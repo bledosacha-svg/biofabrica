@@ -1,0 +1,11 @@
+{
+  "name": "pruebas-biofabrica",
+  "private": true,
+  "description": "Pruebas automáticas de la app de la biofábrica",
+  "scripts": {
+    "pruebas": "node correr.js ../index.html t-inicio t-frutos t-siembra t-auditoria"
+  },
+  "devDependencies": {
+    "jsdom": "^24.1.3"
+  }
+}
