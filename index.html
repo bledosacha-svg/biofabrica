@@ -115,6 +115,7 @@
   .pt.tienevareta::after{content:'';position:absolute;top:1px;right:1px;width:5px;height:5px;
     border-radius:50%;background:var(--vareta);box-shadow:0 0 0 1px rgba(0,0,0,.35)}
   /* punto café abajo a la derecha: la planta tiene cosecha de fruto seco */
+  .pt.selsl,.tile.selsl{outline:3px solid var(--campo);outline-offset:-2px;box-shadow:0 0 0 3px rgba(255,255,255,.9)}
   .pt.tienefruto::before{content:'';position:absolute;bottom:1px;right:1px;width:5px;height:5px;
     border-radius:50%;background:var(--fruto);box-shadow:0 0 0 1px rgba(255,255,255,.75)}
   .nonum .pt{font-size:0}
@@ -670,9 +671,24 @@
           <div class="tgroup"><span class="tlabel">Tamaño</span>
             <button class="tb icon" id="zoom-menos">−</button><button class="tb icon" id="zoom-mas">+</button></div>
           <button class="tb" id="btn-guia">Cruz de guía</button>
+          <button class="tb" id="btn-sl">Sembrar desde un lote</button>
           <div class="spacer"></div>
           <button class="tb" id="btn-undo" disabled>↶ Deshacer</button>
           <button class="tb" id="btn-ajustes">⚙ Ajustes</button>
+        </div>
+        <div class="card" id="sl-bar" style="display:none">
+          <h2>Sembrar desde un lote de vivero</h2>
+          <div class="grid g2">
+            <div><label>Lote de vivero</label><select id="sl-lote"></select></div>
+            <div><label>Recipiente</label><select id="sl-recip"></select></div>
+            <div><label>Fecha de siembra</label>
+              <div class="date-row"><input autocomplete="off" type="date" id="sl-f"><button class="btn ghost btn-hoy" id="sl-f-hoy">Hoy</button></div></div>
+          </div>
+          <div class="sinfo" id="sl-info" style="margin:8px 0"></div>
+          <div class="grid g2">
+            <button class="btn primary full" id="sl-ok" disabled>Confirmar siembra</button>
+            <button class="btn ghost full" id="sl-cancel">Cerrar</button>
+          </div>
         </div>
         <div class="legend" id="map-legend"></div>
         <div id="solo-wrap" style="display:none">
@@ -690,6 +706,12 @@
 
       <section class="view" id="c-resumen">
         <div class="card"><h2>Estado por clon</h2><div class="scroll"><table id="clon-table"></table></div></div>
+        <div class="card"><h2>Cuadre vivero – campo</h2>
+          <p class="hint">Compara lo que salió de los lotes de vivero hacia los lotes del mapa con lo que se sembró y resembró en el mapa. Una diferencia en rojo indica un registro que falta en uno de los dos lados.</p>
+          <div class="field" style="max-width:240px"><label>Desde</label><input autocomplete="off" type="date" id="cq-desde"></div>
+          <div class="scroll"><table id="cuadre-table"></table></div>
+          <div class="sinfo" id="cq-nota" style="margin-top:6px"></div>
+        </div>
       </section>
 
       <section class="view" id="c-jardin">
@@ -858,6 +880,12 @@
       <div class="d-cond-t">¿De qué murió? (los detalles van en la nota)</div>
       <div id="d-causas"><button type="button" data-causa="Fusarium / hongo">Fusarium / hongo</button><button type="button" data-causa="Guadaña">Guadaña</button><button type="button" data-causa="Plaga">Plaga</button><button type="button" data-causa="Sequía">Sequía</button><button type="button" data-causa="No se sabe">No se sabe</button><button type="button" data-causa="Otra">Otra</button></div>
     </div></div>
+  <div class="field"><label>Plántula de origen (vivero)</label>
+    <div class="grid g2">
+      <div><label class="sm">Lote de vivero</label><select id="d-lote-origen"></select></div>
+      <div><label class="sm">Recipiente</label><select id="d-recip"></select></div>
+    </div>
+    <div class="sinfo" id="d-origen-info" style="margin-top:6px"></div></div>
   <div class="field"><label>Registrar siembra</label>
     <div class="date-row" style="margin-bottom:8px"><input autocomplete="off" type="date" id="d-fecha">
       <button class="btn ghost btn-hoy" id="d-fecha-hoy">Hoy</button></div>
@@ -1775,7 +1803,7 @@ function serPunto(id,pt){
     fecha:pt.fecha||'',sembrada:!!pt.sembrada,resiembras:pt.resiembras||0,
     resiembras_fechas:JSON.stringify(pt.resiembrasFechas||[]),cosechas:JSON.stringify(pt.cosechas||[]),
     ensayo:pt.ensayo||'',grupo:pt.grupo||'',nota:pt.nota||'',hist:JSON.stringify(pt.hist||[]),
-    frutos:JSON.stringify(pt.frutos||[])};
+    frutos:JSON.stringify(pt.frutos||[]),lote_origen:pt.lote_origen||''};
 }
 async function doFlush(){
   if(!USE_SHEET||flushing||!navigator.onLine||!hayPend()){ setConn(); return; }
@@ -1850,7 +1878,8 @@ function parsePuntos(arr){
     let clon=r.clon; if(typeof clon==='string') clon=clon.replace(/^'/,'');
     out[id]={estado:est,fecha:r.fecha||'',sembrada:r.sembrada===true||r.sembrada==='TRUE'||r.sembrada==='true',
       resiembras:num(r.resiembras),resiembrasFechas:j(r.resiembras_fechas,[]),cosechas:j(r.cosechas,[]),
-      ensayo:r.ensayo||'',grupo:r.grupo||'',nota:r.nota||'',hist:j(r.hist,[]),frutos:j(r.frutos,[])};
+      ensayo:r.ensayo||'',grupo:r.grupo||'',nota:r.nota||'',hist:j(r.hist,[]),frutos:j(r.frutos,[]),
+      lote_origen:r.lote_origen||''};
   });
   return out;
 }
@@ -3074,7 +3103,9 @@ function renderMapa(){
       const borde=info&&info.clon&&(!prev||prev.clon!==info.clon);
       /* si hay un clon seleccionado, se resaltan sus puntos y se atenúan los demás */
       let marca='';
-      if(clonSel){ marca = (info && String(info.clon)===clonSel) ? ' delclon' : ' atenuado'; }
+      if(SL.on&&SL.clon){ marca = (info && normClon(info.clon)===SL.clon) ? ' delclon' : ' atenuado';
+        if(SL.sel.indexOf(pkey(s,p))>-1) marca+=' selsl'; }
+      else if(clonSel){ marca = (info && String(info.clon)===clonSel) ? ' delclon' : ' atenuado'; }
       h+=`<div class="pt ${pt.estado}${borde?' borde':''}${info?'':' sinclon'}${pasaResaltado(s,p)?'':' off'}${claseGrupo(pt)}${(pt.cosechas||[]).length?' tienevareta':''}${tieneCosechaFruto(pt)?' tienefruto':''}${marca}"
         data-s="${s}" data-p="${p}"
         title="Surco ${surcoVisible(s)} · punto ${p} de ${ptsDe(s)}${(info&&info.clon)?' · Clon '+info.clon+' · planta '+info.num:' · sin sembrar'}">${etiqCasilla(s,p,info)}</div>`;
@@ -3096,7 +3127,7 @@ function renderSolo(){
   let h='';
   for(let p=1;p<=ptsDe(s);p++){
     const pt=data.puntos[pkey(s,p)]||{estado:'vacia'}, info=IDX[s][p];
-    h+=`<div class="tile ${pt.estado}${info?'':' sinclon'}${pasaResaltado(s,p)?'':' off'}${claseGrupo(pt)}" data-s="${s}" data-p="${p}">
+    h+=`<div class="tile ${pt.estado}${info?'':' sinclon'}${pasaResaltado(s,p)?'':' off'}${claseGrupo(pt)}${SL.on&&SL.sel.indexOf(pkey(s,p))>-1?' selsl':''}" data-s="${s}" data-p="${p}">
       <div class="num">${p}</div><div class="cl">${info?'Clon '+esc(info.clon):'sin clon'}</div></div>`;
   }
   document.getElementById('tiles').innerHTML=h;
@@ -3111,7 +3142,217 @@ function renderClonTable(){
         <td style="color:var(--muerta)">${a.muerta}</td><td style="color:var(--vareta)">${a.varetas||'—'}</td>
         <td>${sup}%<span class="bar" style="width:${sup*0.5}px;background:${sup>=70?'var(--viva)':sup>=40?'var(--resem)':'var(--muerta)'}"></span></td></tr>`;
     }).join('')+'</tbody>';
+  if(typeof SL!=='undefined') renderCuadre();
 }
+
+/* ═══════════ SIEMBRA LIGADA AL LOTE DE VIVERO (dic 2026) ═══════════
+   Cada planta que se siembra o resiembra en el mapa puede decir de qué lote de vivero salió.
+   El lote recibe una siembra con el recipiente y la lista de puntos, y su saldo baja en 1.
+   Las siembras del mismo día, destino y recipiente se juntan en un solo registro del lote. */
+const RECIP_NOM={bolsa:'Bolsa',j7c:'Jiffi J7c',jc:'Jiffi Jc'};
+const destinoDeSurco=s=>{ const l=LOTES_DEF.find(x=>x.id===loteDelSurco(s)); return l?l.nombre:'Investigación 6A'; };
+const loteViv=id=>id?(data.lotes.find(x=>x.id===id)||null):null;
+const ordClonNat=c=>{ if(c==='Apodandra') return 2e9; const m=String(c).match(/^(\d+)/); return m?+m[1]:1e9; };
+function etiqLoteViv(l,s){ s=s||estadoLote(l);
+  return `${etiqClon(normClon(l.clon))} · túnel ${fmtF(l.f_tunel)} · quedan ${s.total}`; }
+/* lotes que todavía tienen plántulas en el vivero; con clon, solo los de ese clon.
+   Primero el más viejo, que es el que normalmente sale primero a campo. */
+function lotesConSaldo(clon){
+  const c=clon?normClon(clon):null;
+  return data.lotes.filter(l=>!c||normClon(l.clon)===c)
+    .map(l=>({l,s:estadoLote(l)})).filter(x=>!x.s.cerrado&&x.s.total>0)
+    .sort((a,b)=>(ordClonNat(normClon(a.l.clon))-ordClonNat(normClon(b.l.clon)))||
+      String(a.l.f_tunel||'').localeCompare(String(b.l.f_tunel||'')));
+}
+const quedanRecip=(s,rc)=>s.det?ent(s[rc]):s.total;
+function opcionesRecip(sel,x){
+  if(!sel) return;
+  const s=x?x.s:null, prev=sel.value;
+  sel.innerHTML=Object.keys(RECIP_NOM).map(k=>`<option value="${k}">${RECIP_NOM[k]}${s&&s.det?' (quedan '+ent(s[k])+')':''}</option>`).join('');
+  if(s&&s.det){ const ks=Object.keys(RECIP_NOM);
+    sel.value=(prev&&ent(s[prev])>0)?prev:ks.sort((a,b)=>ent(s[b])-ent(s[a]))[0]; }
+  else if(prev) sel.value=prev;
+}
+function anotarSiembraEnLote(l,id,rc,f,dest){
+  materializarSiembraVieja(l);
+  const cs=conteosDe(l);
+  let ev=cs.find(c=>esSiembra(c)&&c.desdeMapa&&c.f===f&&c.destino===dest&&c.rc===rc);
+  if(!ev){ ev={f,tipo:'siembra',etapa:'campo',bolsa:0,j7c:0,jc:0,destino:dest,desdeMapa:true,rc,puntos:[]}; cs.push(ev); }
+  ev[rc]=ent(ev[rc])+1; ev.puntos=Array.isArray(ev.puntos)?ev.puntos:[]; ev.puntos.push(id);
+  sincronizarSiembras(l); sucioLote(l.id);
+}
+/* deshace el descuento de un punto en su lote (al deshacer en el mapa) */
+function quitarSiembraDeLote(loteId,id){
+  const l=loteViv(loteId); if(!l) return false;
+  const cs=conteosDe(l);
+  for(let i=cs.length-1;i>=0;i--){ const c=cs[i];
+    if(!esSiembra(c)||!Array.isArray(c.puntos)) continue;
+    const k=c.puntos.lastIndexOf(id); if(k<0) continue;
+    c.puntos.splice(k,1); const rc=c.rc||'bolsa'; c[rc]=Math.max(0,ent(c[rc])-1);
+    if(!(ent(c.bolsa)+ent(c.j7c)+ent(c.jc))) cs.splice(i,1);
+    sincronizarSiembras(l); sucioLote(l.id); return true; }
+  return false;
+}
+function refrescarVivero(){
+  try{ renderViv(); renderLotes(); renderInicio(); }catch(e){ console.error(e); }
+  if(loteId){ const l=loteViv(loteId); if(l) pintarEstadoFicha(l); }
+  renderCuadre();
+}
+/* Siembra (o resiembra, si la planta estaba muerta) de un punto con planta de un lote.
+   No escribe en el historial general: quien la llama decide el texto. */
+function sembrarPuntoDesdeLote(s,p,l,rc,f){
+  const id=pkey(s,p), pt=data.puntos[id];
+  guardarUndo(id); undoStack[undoStack.length-1].lote=l.id;
+  const res = pt.estado==='muerta';
+  const txtL=`lote de vivero ${etiqClon(normClon(l.clon))} · túnel ${fmtF(l.f_tunel)} · ${RECIP_NOM[rc]}`;
+  pt.hist=pt.hist||[];
+  if(res){
+    pt.resiembras=(pt.resiembras||0)+1; pt.resiembrasFechas=pt.resiembrasFechas||[]; pt.resiembrasFechas.push(f);
+    pt.estado='resem'; pt.sembrada=true;
+    pt.hist.unshift({ts:nowStamp(),por:quien(),txt:`Resiembra #${pt.resiembras} (fecha: ${fmtF(f)}) · ${txtL}`});
+  } else {
+    pt.sembrada=true; pt.fecha=f; if(pt.estado==='vacia'||pt.estado==='muerta') pt.estado='viva';
+    pt.hist.unshift({ts:nowStamp(),por:quien(),txt:`Siembra registrada (fecha: ${fmtF(f)}) · ${txtL}`});
+  }
+  pt.lote_origen=l.id;
+  anotarSiembraEnLote(l,id,rc,f,destinoDeSurco(s));
+  sucioPunto(id);
+  return res?'resiembra':'siembra';
+}
+/* ── panel de la planta: de qué lote sale la plántula ── */
+function llenarOrigen(s,p){
+  const sel=document.getElementById('d-lote-origen'); if(!sel) return;
+  const clon=clonForPoint(s,p), xs=clon?lotesConSaldo(clon):[];
+  sel.innerHTML=xs.map(x=>`<option value="${x.l.id}">${esc(etiqLoteViv(x.l,x.s))}</option>`).join('')+
+    '<option value="">Sin lote (no descontar del vivero)</option>';
+  sel.value=xs.length?xs[0].l.id:'';
+  const pt=data.puntos[pkey(s,p)], lo=pt&&loteViv(pt.lote_origen);
+  document.getElementById('d-origen-info').innerHTML=
+    (lo?`Esta planta salió del lote de vivero <b>${esc(etiqClon(normClon(lo.clon)))} · túnel ${fmtF(lo.f_tunel)}</b>. `:'')+
+    (!clon?'Este punto no tiene clon asignado.'
+      : xs.length?'Al registrar una siembra o resiembra se descuenta 1 plántula del lote elegido.'
+      : `No hay plántulas del clon ${esc(clon)} en el vivero según los conteos.`);
+  pintarRecipPanel();
+}
+function pintarRecipPanel(){
+  const l=loteViv(document.getElementById('d-lote-origen').value), rs=document.getElementById('d-recip');
+  opcionesRecip(rs,l?{l,s:estadoLote(l)}:null); rs.disabled=!l;
+}
+document.getElementById('d-lote-origen').addEventListener('change',pintarRecipPanel);
+/* lote elegido en el panel; null si no hay o si el usuario cancela */
+function loteDelPanel(){
+  const l=loteViv(document.getElementById('d-lote-origen').value); if(!l) return {l:null};
+  const rc=document.getElementById('d-recip').value||'bolsa';
+  if(quedanRecip(estadoLote(l),rc)<=0 && !confirm(`Según el último conteo, el lote no tiene plántulas en ${RECIP_NOM[rc]}.\n\n¿Registrar de todas formas?`)) return {cancel:true};
+  return {l,rc};
+}
+
+/* ── mapa: sembrar varios puntos desde un lote ── */
+const SL={on:false,lote:'',clon:'',sel:[]};
+const slEl=id=>document.getElementById(id);
+function abrirSL(){
+  if(current) cerrarDrawer();
+  SL.on=true; SL.sel=[]; slEl('sl-bar').style.display=''; slEl('btn-sl').classList.add('on');
+  if(!slEl('sl-f').value) slEl('sl-f').value=today();
+  llenarSL();
+}
+function cerrarSL(){
+  SL.on=false; SL.sel=[]; SL.clon=''; slEl('sl-bar').style.display='none'; slEl('btn-sl').classList.remove('on');
+  renderMapa();
+}
+function llenarSL(){
+  const sel=slEl('sl-lote'), xs=lotesConSaldo();
+  sel.innerHTML='<option value="">Elige el lote de vivero</option>'+
+    xs.map(x=>`<option value="${x.l.id}">${esc(etiqLoteViv(x.l,x.s))}</option>`).join('');
+  sel.value = (SL.lote && xs.some(x=>x.l.id===SL.lote)) ? SL.lote : '';
+  cambiarLoteSL();
+}
+function cambiarLoteSL(){
+  SL.lote=slEl('sl-lote').value; SL.sel=[];
+  const l=loteViv(SL.lote);
+  SL.clon=l?normClon(l.clon):'';
+  opcionesRecip(slEl('sl-recip'),l?{l,s:estadoLote(l)}:null); slEl('sl-recip').disabled=!l;
+  pintarInfoSL(); renderMapa();
+}
+function pintarInfoSL(){
+  const l=loteViv(SL.lote), info=slEl('sl-info'), ok=slEl('sl-ok');
+  if(!l){ info.textContent='Elige el lote de vivero. Luego toca en el mapa los puntos sin sembrar (o con planta muerta) del mismo clon.';
+    ok.disabled=true; ok.textContent='Confirmar siembra'; return; }
+  const s=estadoLote(l), rc=slEl('sl-recip').value, q=quedanRecip(s,rc), n=SL.sel.length;
+  info.innerHTML=`<b>${n}</b> punto(s) elegido(s) del ${esc(etiqClon(SL.clon))} · en el lote hay ${q} `+
+    (s.det?`en ${RECIP_NOM[rc]}`:'plántulas')+` · después quedarían <b>${Math.max(0,q-n)}</b>`;
+  ok.disabled=!n; ok.textContent=n?`Confirmar siembra de ${n}`:'Confirmar siembra';
+}
+function tocarPuntoSL(s,p){
+  const l=loteViv(SL.lote); if(!l){ toast('Primero elige el lote de vivero',true); return; }
+  const id=pkey(s,p), pt=data.puntos[id], info=IDX[s]&&IDX[s][p];
+  if(!pt||!info||!info.clon){ toast('Ese punto no tiene clon asignado',true); return; }
+  if(normClon(info.clon)!==SL.clon){ toast(`Ese punto es del clon ${info.clon} y el lote es del ${etiqClon(SL.clon)}`,true); return; }
+  const k=SL.sel.indexOf(id);
+  if(k>-1) SL.sel.splice(k,1);
+  else {
+    if(pt.estado!=='vacia'&&pt.estado!=='muerta'){ toast('Ese punto ya tiene planta',true); return; }
+    if(SL.sel.length>=quedanRecip(estadoLote(l),slEl('sl-recip').value)){ toast('El lote ya no tiene más plántulas en ese recipiente',true); return; }
+    SL.sel.push(id);
+  }
+  pintarInfoSL(); renderMapa();
+}
+function confirmarSL(){
+  const l=loteViv(SL.lote); if(!l||!SL.sel.length) return;
+  const rc=slEl('sl-recip').value, f=slEl('sl-f').value||today(), n=SL.sel.length;
+  if(!confirm(`¿Registrar la siembra de ${n} punto(s) del ${etiqClon(SL.clon)} el ${fmtF(f)}?\n\n`+
+     `Se descuentan ${n} (${RECIP_NOM[rc]}) del lote de vivero que entró a túnel el ${fmtF(l.f_tunel)}.`)) return;
+  let nS=0,nR=0;
+  SL.sel.forEach(id=>{ const [s,p]=id.split('-').map(Number);
+    if(sembrarPuntoDesdeLote(s,p,l,rc,f)==='resiembra') nR++; else nS++; });
+  const desp=estadoLote(l);
+  logEvent('siembra',null,`${etiqClon(SL.clon)}: ${nS} sembradas${nR?' y '+nR+' resembradas':''} en campo desde el lote de vivero del ${fmtF(l.f_tunel)} (${RECIP_NOM[rc]}, ${fmtF(f)}) · quedan ${desp.total} en vivero`,'campo');
+  SL.sel=[]; llenarSL();
+  renderStatsCampo(); renderMapa(); renderClonTable(); renderJardin(); renderLog(); refrescarVivero();
+  toast(`${n} punto(s) registrados · quedan ${desp.total} en el lote`);
+}
+slEl('btn-sl').addEventListener('click',()=>{ SL.on?cerrarSL():abrirSL(); });
+slEl('sl-cancel').addEventListener('click',cerrarSL);
+slEl('sl-lote').addEventListener('change',cambiarLoteSL);
+slEl('sl-recip').addEventListener('change',()=>{ SL.sel=[]; pintarInfoSL(); renderMapa(); });
+slEl('sl-f-hoy').addEventListener('click',()=>{ slEl('sl-f').value=today(); });
+slEl('sl-ok').addEventListener('click',confirmarSL);
+
+/* ── cuadre vivero – campo, por clon ── */
+function cuadreViveroCampo(desde){
+  const m={}, fila=c=>(m[c]=m[c]||{clon:c,viv:0,campo:0,ligadas:0});
+  const dests=LOTES_DEF.map(x=>x.nombre); let otros=0;
+  data.lotes.forEach(l=>siembrasDe(l).forEach(c=>{
+    if(desde && String(c.f||'')<desde) return;
+    if(dests.indexOf(c.destino)<0){ otros+=totSiembra(c); return; }
+    fila(normClon(l.clon)).viv+=totSiembra(c); }));
+  surcoNumsTodos().forEach(s=>{ for(let p=1;p<=ptsDe(s);p++){
+    const pt=data.puntos[pkey(s,p)], cl=clonForPoint(s,p); if(!pt||!cl) continue;
+    const r=fila(normClon(cl)), rf=pt.resiembrasFechas||[];
+    if(esSembrado(pt) && (!desde || String(pt.fecha||'')>=desde)) r.campo++;
+    r.campo += desde ? rf.filter(f=>String(f||'')>=desde).length : Math.max(num(pt.resiembras),rf.length);
+    if(pt.lote_origen) r.ligadas++;
+  }});
+  const filas=Object.values(m).filter(r=>r.viv||r.campo||r.ligadas)
+    .sort((a,b)=>(ordClonNat(a.clon)-ordClonNat(b.clon))||String(a.clon).localeCompare(String(b.clon),'es'));
+  filas.forEach(r=>r.dif=r.viv-r.campo);
+  return {filas,otros};
+}
+function renderCuadre(){
+  const t=document.getElementById('cuadre-table'); if(!t) return;
+  const desde=document.getElementById('cq-desde').value, q=cuadreViveroCampo(desde);
+  const dif=d=>d===0?'<span style="color:var(--viva)">0</span>'
+    : `<b style="color:var(--muerta)">${d>0?'+':'−'}${Math.abs(d)}</b> <span class="sm">${d>0?'(falta registrar en el mapa)':'(falta registrar en el vivero)'}</span>`;
+  const tot=q.filas.reduce((a,r)=>({viv:a.viv+r.viv,campo:a.campo+r.campo,ligadas:a.ligadas+r.ligadas}),{viv:0,campo:0,ligadas:0});
+  t.innerHTML='<thead><tr><th>Clon</th><th>Salieron del vivero</th><th>Sembradas y resembradas en campo</th><th>Diferencia</th><th>Plantas con lote de origen</th></tr></thead><tbody>'+
+    (q.filas.length ? q.filas.map(r=>`<tr><td><b>${esc(etiqClon(r.clon))}</b></td><td>${r.viv}</td><td>${r.campo}</td><td>${dif(r.dif)}</td><td>${r.ligadas||'—'}</td></tr>`).join('')+
+      `<tr><td><b>Total</b></td><td><b>${tot.viv}</b></td><td><b>${tot.campo}</b></td><td>${dif(tot.viv-tot.campo)}</td><td><b>${tot.ligadas}</b></td></tr>`
+      : '<tr><td colspan="5"><div class="empty">Sin siembras en ese periodo</div></td></tr>')+'</tbody>';
+  document.getElementById('cq-nota').textContent=
+    (q.otros?`Además salieron ${q.otros} plántulas a otros destinos (no están en el mapa). `:'')+
+    'Las siembras hechas con lote de origen descuentan del vivero y suman en campo al mismo tiempo, así que no generan diferencia.';
+}
+document.getElementById('cq-desde').addEventListener('change',renderCuadre);
 
 /* ═══════════ JARDÍN CLONAL ═══════════ */
 function puntosListosCorte(){
@@ -3576,6 +3817,8 @@ function pintarEstadoFicha(l){
       ? (est.total>0 ? `Aún no se ha sembrado nada. En vivero hay <b>${est.total}</b>${rc}.` : 'Aún no se ha sembrado nada de este lote.')
       : `Sembradas: <b>${est.sembradas}</b> en ${est.nSiembras} siembra(s) · `+
         (est.total>0 ? `Quedan en vivero: <b>${est.total}</b>${rc}` : 'ya no quedan plántulas en vivero');
+    const lig=Object.keys(data.puntos).filter(id=>data.puntos[id]&&data.puntos[id].lote_origen===l.id).length;
+    if(lig) inf.innerHTML+=` · <b>${lig}</b> planta(s) del mapa salieron de este lote`;
   }
   listaConteos(l); listaSiembras(l);
 }
@@ -3629,19 +3872,26 @@ function listaSiembras(l){
     ? ss.map((c,i)=>`<div class="hist-item"><b>${fmtF(c.f)}</b> · ${totSiembra(c)} sembradas`+
         ((ent(c.bolsa)+ent(c.j7c)+ent(c.jc))>0?` <span class="sm">(${ent(c.bolsa)} bolsas · ${ent(c.j7c)} J7c · ${ent(c.jc)} Jc)</span>`:'')+
         (c.destino?` → ${esc(c.destino)}`:'')+
+        (Array.isArray(c.puntos)&&c.puntos.length?`<div class="sm">Puntos del mapa: ${c.puntos.map(id=>{ const [s,p]=id.split('-').map(Number); return esc(etiqPunto(s,p)); }).join(', ')}</div>`:'')+
         `<button class="btn ghost" data-delsi="${i}" style="padding:1px 7px;font-size:11px;float:right">✕</button></div>`).join('')
     : '';
   el.querySelectorAll('[data-delsi]').forEach(b=>b.addEventListener('click',()=>{
     const l2=data.lotes.find(x=>x.id===loteId); if(!l2)return;
     const c=ss[+b.dataset.delsi]; if(!c) return;
     if(!confirm(`¿Borrar esta siembra?\n\n${fmtF(c.f)} · ${totSiembra(c)} sembradas${c.destino?' → '+c.destino:''}\n\n`+
-       `Esas plántulas vuelven a contar como disponibles en el vivero.`)) return;
+       `Esas plántulas vuelven a contar como disponibles en el vivero.`+
+       (Array.isArray(c.puntos)&&c.puntos.length?`\n\nLos ${c.puntos.length} puntos del mapa ligados a esta siembra siguen sembrados, pero quedan sin lote de origen.`:''))) return;
     materializarSiembraVieja(l2);
     const arr=conteosDe(l2);
     let i=arr.indexOf(c);
     if(i<0) i=arr.findIndex(x=>esSiembra(x)&&x.legado&&x.f===c.f&&totSiembra(x)===totSiembra(c));
     if(i<0){ toast('No se encontró esa siembra',true); return; }
     arr.splice(i,1); sincronizarSiembras(l2); sucioLote(l2.id);
+    (Array.isArray(c.puntos)?c.puntos:[]).forEach(id=>{ const p2=data.puntos[id];
+      if(p2&&p2.lote_origen===l2.id && !arr.some(x=>esSiembra(x)&&Array.isArray(x.puntos)&&x.puntos.indexOf(id)>-1)){
+        p2.lote_origen=''; p2.hist=p2.hist||[];
+        p2.hist.unshift({ts:nowStamp(),por:quien(),txt:`Lote de origen quitado: se borró la siembra del ${fmtF(c.f)} en el vivero`});
+        sucioPunto(id); } });
     logEvent('siembra',null,`Clon ${l2.clon}: siembra del ${fmtF(c.f)} borrada`,'vivero');
     refrescarTrasCambio(l2); toast('Siembra eliminada');
   }));
@@ -4025,6 +4275,7 @@ function abrirPunto(s,p){
   document.getElementById('d-grupo').value=pt.grupo||'';
   llenarSelects(); document.getElementById('d-ensayo').value=pt.ensayo||'';
   estadoSiembra(pt); listaResiembras(pt); listaFrutos(pt); listaVaretas(pt); histPunto(pt);
+  llenarOrigen(s,p);
   resaltar(s,p,true);
   document.getElementById('drawer').classList.add('open'); document.getElementById('drawerBg').classList.add('open');
 }
@@ -4128,6 +4379,7 @@ function deshacer(){
      sin eso la base no aceptaría el cambio (protección contra borrados) */
   if(puntoEnBlanco(serPunto(u.id,u.antes))) u.antes.hist=[{ts:nowStamp(),por:quien(),txt:'Cambio deshecho'}];
   data.puntos[u.id]=u.antes; sucioPunto(u.id);
+  if(u.lote && quitarSiembraDeLote(u.lote,u.id)) refrescarVivero();
   const [s,p]=u.id.split('-').map(Number);
   logEvent('ajuste',etiqPunto(s,p),'Cambio deshecho');
   renderStatsCampo(); renderMapa(); renderClonTable(); renderJardin(); renderLog();
@@ -4162,24 +4414,43 @@ document.getElementById('d-causas').addEventListener('click',e=>{
 document.getElementById('d-siembra').addEventListener('click',()=>{
   if(!current)return;
   const id=pkey(current.s,current.p), pt=data.puntos[id], f=document.getElementById('d-fecha').value;
+  /* una planta ya sembrada con lote de origen no se vuelve a descontar: solo se corrige la fecha */
+  const o = (esSembrado(pt)&&pt.lote_origen) ? {l:null} : loteDelPanel();
+  if(o.cancel) return;
+  if(o.l){
+    const fl=f||today();
+    const r=sembrarPuntoDesdeLote(current.s,current.p,o.l,o.rc,fl);
+    document.querySelectorAll('#d-estados button').forEach(x=>x.classList.toggle('sel',x.dataset.e===pt.estado));
+    if(r==='resiembra'){ selEstado='resem'; listaResiembras(pt); }
+    logEvent(r,etiqPunto(current.s,current.p),`${r==='resiembra'?'Resiembra':'Siembra'} registrada (${fmtF(fl)}) · lote de vivero ${etiqClon(normClon(o.l.clon))} del ${fmtF(o.l.f_tunel)} (${RECIP_NOM[o.rc]}) · quedan ${estadoLote(o.l).total} en vivero`);
+    refrescarVivero();
+  } else {
   guardarUndo(id); pt.sembrada=true; pt.fecha=f;
   if(pt.estado==='vacia'){ pt.estado='viva'; document.querySelectorAll('#d-estados button').forEach(x=>x.classList.toggle('sel',x.dataset.e==='viva')); }
   pt.hist=pt.hist||[]; pt.hist.unshift({ts:nowStamp(),por:quien(),txt:'Siembra registrada'+(f?' (fecha: '+fmtF(f)+')':'')});
   logEvent('siembra',etiqPunto(current.s,current.p),'Siembra registrada'+(f?' ('+fmtF(f)+')':''));
-  sucioPunto(id); estadoSiembra(pt); histPunto(pt);
+  sucioPunto(id);
+  }
+  estadoSiembra(pt); histPunto(pt); llenarOrigen(current.s,current.p);
   renderStatsCampo(); renderMapa(); renderClonTable(); renderLog(); resaltar(current.s,current.p,true);
-  toast('Siembra registrada');
+  toast(o.l?`Siembra registrada · quedan ${estadoLote(o.l).total} en el lote`:'Siembra registrada');
 });
 document.getElementById('d-resiembra').addEventListener('click',()=>{
   if(!current)return;
   const id=pkey(current.s,current.p), pt=data.puntos[id], f=document.getElementById('d-fecha-resiembra').value;
+  const o=loteDelPanel(); if(o.cancel) return;
   guardarUndo(id);
+  if(o.l){ const fl=f||today();
+    undoStack[undoStack.length-1].lote=o.l.id; pt.lote_origen=o.l.id;
+    anotarSiembraEnLote(o.l,id,o.rc,fl,destinoDeSurco(current.s)); }
   pt.resiembras=(pt.resiembras||0)+1; pt.resiembrasFechas=pt.resiembrasFechas||[]; pt.resiembrasFechas.push(f);
   pt.estado='resem'; selEstado='resem'; pt.sembrada=true;
   document.querySelectorAll('#d-estados button').forEach(x=>x.classList.toggle('sel',x.dataset.e==='resem'));
-  pt.hist=pt.hist||[]; pt.hist.unshift({ts:nowStamp(),por:quien(),txt:`Resiembra #${pt.resiembras}${f?' (fecha: '+fmtF(f)+')':''}`});
-  logEvent('resiembra',etiqPunto(current.s,current.p),`Resiembra #${pt.resiembras}${f?' ('+fmtF(f)+')':''}`);
-  sucioPunto(id); listaResiembras(pt); histPunto(pt);
+  const txtL=o.l?` · lote de vivero ${etiqClon(normClon(o.l.clon))} del ${fmtF(o.l.f_tunel)} (${RECIP_NOM[o.rc]})`:'';
+  pt.hist=pt.hist||[]; pt.hist.unshift({ts:nowStamp(),por:quien(),txt:`Resiembra #${pt.resiembras}${f?' (fecha: '+fmtF(f)+')':''}${txtL}`});
+  logEvent('resiembra',etiqPunto(current.s,current.p),`Resiembra #${pt.resiembras}${f?' ('+fmtF(f)+')':''}${txtL}`);
+  sucioPunto(id); listaResiembras(pt); histPunto(pt); llenarOrigen(current.s,current.p);
+  if(o.l) refrescarVivero();
   renderStatsCampo(); renderMapa(); renderClonTable(); renderLog(); resaltar(current.s,current.p,true);
   toast('Resiembra registrada');
 });
@@ -4309,9 +4580,12 @@ document.getElementById('grid').addEventListener('click',e=>{
   const head=e.target.closest('[data-goto]');
   if(head){ soloSurco=+head.dataset.goto; llenarSelects(); renderMapa(); return; }
   const el=e.target.closest('.pt'); if(!el)return;
+  if(SL.on){ tocarPuntoSL(+el.dataset.s,+el.dataset.p); return; }
   abrirPunto(+el.dataset.s,+el.dataset.p); });
 document.getElementById('tiles').addEventListener('click',e=>{
-  const el=e.target.closest('.tile'); if(!el)return; abrirPunto(+el.dataset.s,+el.dataset.p); });
+  const el=e.target.closest('.tile'); if(!el)return;
+  if(SL.on){ tocarPuntoSL(+el.dataset.s,+el.dataset.p); return; }
+  abrirPunto(+el.dataset.s,+el.dataset.p); });
 document.getElementById('modo-surco').addEventListener('change',e=>{ soloSurco=e.target.value===''?null:+e.target.value; renderMapa(); });
 document.getElementById('modo-lote').addEventListener('change',e=>{
   loteMapa=e.target.value; soloSurco=null; clonSel=null;
