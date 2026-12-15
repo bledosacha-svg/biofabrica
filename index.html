@@ -355,6 +355,66 @@
   .inv-tabla td.z,.inv-tabla td.m{color:var(--muted)} .inv-tabla tr.tot td{font-weight:700}
   .inv-tabla .nota{font-size:12px;color:var(--muted);margin-top:8px}
   .inv-nota{font-size:11.5px;color:var(--muted2);margin-top:18px;line-height:1.5}
+  /* panel de eficiencia: dónde se pierden las plantas */
+  .ef{border-top:1px solid #26352a;padding-top:18px;margin-bottom:6px}
+  .ef-top{display:flex;align-items:baseline;gap:10px 14px;flex-wrap:wrap;margin:0 2px 14px}
+  .ef-top h3{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:18px;margin:0}
+  .ef-top .s{color:var(--muted);font-size:12.5px}
+  .ef-top select{margin-left:auto;width:auto;min-width:200px;flex:0 0 auto}
+  .ef-head{background:var(--panel);border-radius:14px;padding:18px 18px 16px}
+  .ef-big{display:flex;align-items:baseline;gap:6px 14px;flex-wrap:wrap}
+  .ef-big .n{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:48px;line-height:1;letter-spacing:-.02em;color:#e07a3e}
+  .ef-big .l{color:#c9c4b4;font-size:14.5px;line-height:1.45} .ef-big .l b{color:var(--ink)}
+  .ef-stack{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--panel2);margin:16px 0 10px}
+  .ef-stack i{display:block;height:100%}
+  .ef-ley{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:13px;color:var(--muted)} .ef-ley b{color:var(--ink);font-weight:600}
+  .ef-ley span::before{content:'';display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;background:var(--c)}
+  .ef-sub{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:15.5px;margin:22px 2px 6px}
+  .ef-sub span{font-family:'Inter',sans-serif;font-weight:400;color:var(--muted);font-size:12.5px;margin-left:8px}
+  .ef-et{display:grid;grid-template-columns:150px 1fr 70px;gap:5px 14px;align-items:center;padding:11px 2px;border-bottom:1px solid #26352a}
+  .ef-et .nom{font-weight:600;font-size:14.5px}
+  .ef-et .bar{height:10px;background:rgba(205,90,58,.30);border-radius:5px;overflow:hidden}
+  .ef-et .bar i{display:block;height:100%;border-radius:5px}
+  .ef-et .p{text-align:right;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:15px}
+  .ef-et .d{grid-column:2/4;font-size:12.5px;color:var(--muted)} .ef-et .d b{color:var(--ink);font-weight:600}
+  .ef-et.max{background:rgba(224,122,62,.07);border-radius:8px;border-bottom-color:transparent;padding-left:8px;padding-right:8px}
+  .ef-et.max .nom::after{content:'Aquí se pierde más';display:block;font-size:11px;font-weight:600;color:#e07a3e;margin-top:2px}
+  .ef-et .sd{grid-column:2/4;font-size:12.5px;color:var(--muted2)}
+  details.ef-clon{border-bottom:1px solid #26352a}
+  details.ef-clon summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:150px 1fr 92px;gap:4px 14px;align-items:center;padding:12px 2px}
+  details.ef-clon summary::-webkit-details-marker{display:none}
+  details.ef-clon summary .nom{font-weight:600;font-size:14.5px} details.ef-clon summary .nom small{display:block;color:var(--muted);font-weight:400;font-size:12px}
+  details.ef-clon summary .p{text-align:right;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:14px}
+  details.ef-clon summary .p small{display:block;font-family:'Inter',sans-serif;font-weight:400;color:var(--muted);font-size:11px}
+  details.ef-clon summary .ef-stack{margin:0;height:9px}
+  details.ef-clon summary::after{content:'▾';position:absolute;opacity:0}
+  details.ef-clon[open] summary{border-bottom:1px dashed #26352a}
+  .ef-det{padding:10px 4px 14px;font-size:13px}
+  .ef-det .cad{color:var(--muted);margin-bottom:8px} .ef-det .cad b{color:var(--ink)}
+  .ef-lote{display:flex;gap:4px 12px;flex-wrap:wrap;align-items:baseline;padding:7px 8px;border-radius:8px;cursor:pointer}
+  .ef-lote:hover{background:var(--panel)}
+  .ef-lote .f{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted);min-width:52px}
+  .ef-lote .c{font-family:'JetBrains Mono',monospace;font-size:12.5px}
+  .ef-lote .e{font-size:12.5px;color:var(--muted)}
+  .ef-lote.perd .e{color:var(--muerta);font-weight:600}
+  .ef-lote .rv{font-size:11px;color:var(--campo);border:1px solid rgba(217,180,74,.45);border-radius:10px;padding:0 7px}
+  .ef-mas{background:none;border:0;color:var(--accent);font-size:12.5px;padding:6px 8px;cursor:pointer}
+  @media (max-width:820px){
+    .ef-et{grid-template-columns:1fr 64px} .ef-et .bar{grid-column:1/3;grid-row:2} .ef-et .d,.ef-et .sd{grid-column:1/3}
+    details.ef-clon summary{grid-template-columns:1fr 84px} details.ef-clon summary .ef-stack{grid-column:1/3;grid-row:2}
+    .ef-top select{margin-left:0;width:100%}
+  }
+  /* registrar lote perdido */
+  .lp-block{border-color:rgba(205,90,58,.45)}
+  .lp-block .hint{color:var(--muted);font-size:12px;margin:0 0 10px;line-height:1.45}
+  .lp-hecho{font-size:13px;line-height:1.5} .lp-hecho b{color:var(--muerta)}
+  .rec{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 12px}
+  .rec div{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:7px 8px}
+  .rec .l{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .rec .n{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:19px;margin-top:2px}
+  .rec .x{font-size:10.5px;color:var(--muted2)}
+  .rec .perd{border-color:rgba(205,90,58,.55)} .rec .perd .n,.rec .perd .x{color:var(--muerta)}
+  .rec .vacia .n{color:var(--muted2)}
   @media (max-width:820px){
     .inv-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
     .inv-tile{min-height:150px;padding:14px} .inv-tile .n{font-size:38px} .inv-tile .l{font-size:17px}
@@ -956,6 +1016,7 @@
 <aside class="drawer" id="loteDrawer">
   <div class="dhead"><h3 id="l-title">Lote</h3><div class="coord" id="l-meta"></div></div>
   <div class="metrics" id="l-metrics"></div>
+  <div class="rec" id="l-recorrido"></div>
   <div class="stage-block">
     <h4><span class="fdot" style="background:var(--tunel)"></span>Túnel</h4>
     <div class="field"><label>Clon</label>
@@ -989,6 +1050,23 @@
       </div>
       <button class="btn primary full" id="lc-add" style="margin-top:8px">+ Registrar conteo</button>
       <div id="lc-lista" style="margin-top:9px"></div>
+    </div>
+    <div class="stage-block lp-block" id="lp-block">
+      <h4><span class="fdot" style="background:var(--muerta)"></span>Registrar lote perdido</h4>
+      <div id="lp-form">
+        <p class="hint">Para cuando murieron todas las plantas del lote. El lote no se borra: queda en la lista como «Perdido», con su recorrido, y suma en el panel de eficiencia de Inicio. Se puede deshacer borrando ese registro en la lista de conteos, y eso queda en la auditoría.</p>
+        <div class="grid g2">
+          <div><label>Fecha real</label>
+            <div class="date-row"><input autocomplete="off" type="date" id="lp-f"><button class="btn ghost btn-hoy" id="lp-f-hoy">Hoy</button></div></div>
+          <div><label>Etapa donde murió</label><select id="lp-etapa"></select></div>
+        </div>
+        <div class="sinfo" id="lp-etapa-info" style="margin:6px 0 8px"></div>
+        <label>Causa <span class="sm">(opcional)</span></label>
+        <div class="chips-cl" id="lp-causas"></div>
+        <div class="field"><label>Nota</label><input autocomplete="off" type="text" id="lp-nota" placeholder="Opcional"></div>
+        <button class="btn danger full" id="lp-add">Marcar lote en 0 plantas</button>
+      </div>
+      <div class="lp-hecho" id="lp-hecho" hidden></div>
     </div>
   </div>
   <div class="stage-block">
@@ -2531,6 +2609,149 @@ function listaEstacas(d){
   return Object.keys(d.est.porClon||{}).sort((a,b)=>(d.est.porClon[b]-d.est.porClon[a])||ordenClon(a,b))
     .map(c=>({c,n:d.est.porClon[c]}));
 }
+/* ── Eficiencia por lote: dónde se mueren las plantas ──
+   Cada lote se sigue por las etapas en que registró entrada: túnel → endurecimiento → polisombra → campo.
+   Entró a una etapa = lo registrado al entrar. Salió = lo que entró a la etapa siguiente; en la última
+   etapa, lo sembrado si el lote ya terminó (0 si se perdió). Si el lote sigue en la etapa, aún no se sabe
+   cuántas salen y no se cuenta en la pérdida por etapa. Solo clones élite; 1 contenedor = 1 planta. */
+const EF_ETAPAS=[['tunel','Túnel'],['ce','Endurecimiento'],['polis','Polisombra']];
+const EF_NOM={tunel:'túnel',ce:'endurecimiento',polis:'polisombra'};
+const CAUSAS_PERDIDA=['Necrosis basal','Sin raíces','Callo sin raíces','Hongos','Otra'];
+/* el conteo en cero que cerró el lote como perdido */
+function conteoPerdida(l){
+  const x=estadoLote(l); if(!x.perdido) return null;
+  return conteosViv(l).filter(c=>c.f===x.fPerdido && totConteo(c)===0).pop()||null;
+}
+function eficienciaLote(l){
+  const x=estadoLote(l), ini=totEtapa(l,'ini');
+  const tramos=[{k:'tunel',ent:ini,f:l.f_tunel}];
+  if(l.f_ce && totEtapa(l,'ce')>0) tramos.push({k:'ce',ent:totEtapa(l,'ce'),f:l.f_ce});
+  if(l.f_polis && totEtapa(l,'polis')>0) tramos.push({k:'polis',ent:totEtapa(l,'polis'),f:l.f_polis});
+  tramos.forEach((t,i)=>{
+    const sig=tramos[i+1];
+    if(sig) t.sal=sig.ent;
+    else if(x.cerrado) t.sal=x.sembradas;          // terminó: lo sembrado (0 si se perdió)
+    else { t.sal=null; t.vivas=x.total; }           // sigue en esta etapa
+    t.raro=t.sal!=null && t.sal>t.ent;               // salen más de las que entraron
+  });
+  const vivas=x.cerrado?0:x.total, cp=conteoPerdida(l);
+  return {l, clon:clonEf(l.clon), ini, tramos, campo:x.sembradas, vivas,
+    perdidas:Math.max(0,ini-x.sembradas-vivas), perdido:x.perdido, fPerdido:x.fPerdido,
+    etapaPerdida:x.perdido?tramos[tramos.length-1].k:'',
+    causa:cp?(cp.causa||''):'', notaPerdida:cp?(cp.nota||''):'',
+    revisar:tramos.some(t=>t.raro) || x.sembradas+vivas>ini, enCurso:!x.cerrado};
+}
+function acumEf(){ const et={}; EF_ETAPAS.forEach(([k])=>et[k]={ent:0,sal:0,lotes:0,aqui:0,vivasAqui:0,raros:0});
+  return {ini:0,campo:0,vivas:0,perdidas:0,lotes:0,perdidos:0,revisar:0,et,items:[]}; }
+function sumarEf(a,e){
+  a.ini+=e.ini; a.campo+=e.campo; a.vivas+=e.vivas; a.perdidas+=e.perdidas; a.lotes++;
+  if(e.perdido) a.perdidos++; if(e.revisar) a.revisar++; a.items.push(e);
+  e.tramos.forEach(t=>{ const s=a.et[t.k];
+    if(t.sal==null){ s.aqui++; s.vivasAqui+=t.vivas||0; }
+    else if(t.raro) s.raros++;
+    else { s.ent+=t.ent; s.sal+=t.sal; s.lotes++; } });
+}
+/* periodo: 'todos' o 'AAAA-MM' (mes en que el lote entró a túnel) */
+function eficiencia(periodo){
+  const tot=acumEf(), cl={};
+  data.lotes.filter(l=>esElite(l) && l.f_tunel && totEtapa(l,'ini')>0 &&
+      (!periodo || periodo==='todos' || String(l.f_tunel).slice(0,7)===periodo))
+    .forEach(l=>{ const e=eficienciaLote(l); sumarEf(tot,e); sumarEf(cl[e.clon]=cl[e.clon]||acumEf(),e); });
+  return {tot, clones:Object.keys(cl).sort(ordenClon).map(c=>Object.assign(cl[c],{clon:c}))};
+}
+/* "Clon 6 I6A" es el clon 6: en el panel se agrupa con él */
+const clonEf=c=>normClon(String(c==null?'':c).replace(/^\s*clon\s+/i,''));
+const pctPerd=s=>s.ent>0?Math.round((s.ent-s.sal)/s.ent*100):null;
+
+/* ── panel de Inicio: dónde se pierden las plantas ── */
+let efPeriodo='todos'; const efAbiertos=new Set(), efTodos=new Set();
+const EF_COL={campo:'var(--campo)',vivas:'var(--viva)',perd:'#e07a3e'};
+const colSup=sup=>sup<75?'#e07a3e':sup<90?'#d9b44a':'#5bbf62';
+function periodosEf(){
+  const ms=[...new Set(data.lotes.filter(l=>esElite(l)&&/^\d{4}-\d{2}/.test(String(l.f_tunel||'')))
+    .map(l=>String(l.f_tunel).slice(0,7)))].sort().reverse();
+  return [['todos','Todos los lotes']].concat(ms.map(m=>[m,'Entraron en '+nombreMes(m)]));
+}
+function barraEf(a){
+  const t=a.campo+a.vivas+a.perdidas||1, w=x=>(x/t*100).toFixed(2)+'%';
+  return `<div class="ef-stack"><i style="width:${w(a.campo)};background:${EF_COL.campo}"></i>`+
+    `<i style="width:${w(a.vivas)};background:${EF_COL.vivas}"></i><i style="width:${w(a.perdidas)};background:${EF_COL.perd}"></i></div>`;
+}
+/* recorrido de un lote en una línea: 40 → 22 → 0 */
+function cadenaLote(e){
+  const c=e.tramos.map(t=>nf(t.ent));
+  if(e.campo>0) c.push(nf(e.campo)+' a campo');
+  else if(e.perdido) c.push('0');
+  return c.join(' → ');
+}
+function estadoEfTxt(e){
+  if(e.perdido) return 'Perdido en '+EF_NOM[e.etapaPerdida]+(e.causa?' · '+e.causa.toLowerCase():'');
+  if(e.enCurso){ const t=e.tramos[e.tramos.length-1];
+    return `${nf(e.vivas)} viva${e.vivas===1?'':'s'} hoy en ${EF_NOM[t.k]}`+(e.campo>0?' (resto ya en campo)':''); }
+  return e.perdidas>0?`terminó · ${nf(e.perdidas)} perdidas`:'terminó sin pérdidas';
+}
+function filasEtapaEf(et,soloMax){
+  const ps=EF_ETAPAS.map(([k])=>pctPerd(et[k])).filter(x=>x!=null), max=ps.length?Math.max(...ps):null;
+  return EF_ETAPAS.map(([k,nom])=>{
+    const s=et[k], p=pctPerd(s);
+    const aqui=s.aqui?`${s.aqui} lote${s.aqui===1?' sigue':'s siguen'} aquí con ${nf(s.vivasAqui)} viva${s.vivasAqui===1?'':'s'} hoy`:'';
+    const raros=s.raros?`${s.raros} pase${s.raros===1?'':'s'} con más plantas a la salida que a la entrada no se cuenta${s.raros===1?'':'n'}`:'';
+    if(p==null) return `<div class="ef-et"><div class="nom">${nom}</div><div class="bar"></div><div class="p">—</div>
+      <div class="sd">Ningún lote ha salido aún de esta etapa${aqui?' · '+aqui:''}.</div></div>`;
+    const sup=100-p;
+    return `<div class="ef-et${soloMax&&p===max&&p>0?' max':''}"><div class="nom">${nom}</div>
+      <div class="bar"><i style="width:${Math.max(0,sup)}%;background:${colSup(sup)}"></i></div><div class="p">−${p} %</div>
+      <div class="d">Entraron <b>${nf(s.ent)}</b> · salieron <b>${nf(s.sal)}</b> · ${s.lotes} lote${s.lotes===1?'':'s'}${aqui?' · '+aqui:''}${raros?' · '+raros:''}</div></div>`;
+  }).join('');
+}
+function panelEficiencia(){
+  const pers=periodosEf(); if(!pers.some(x=>x[0]===efPeriodo)) efPeriodo='todos';
+  const E=eficiencia(efPeriodo), t=E.tot;
+  const sel=`<select class="tb" id="ef-periodo">${pers.map(([v,n])=>`<option value="${v}"${v===efPeriodo?' selected':''}>${esc(n)}</option>`).join('')}</select>`;
+  if(!t.lotes) return `<section class="ef"><div class="ef-top"><h3>Dónde se pierden las plantas</h3>${sel}</div>
+    <div class="inv-nota">No hay lotes de clones élite con plantas registradas al entrar al túnel en este periodo.</div></section>`;
+  const pp=Math.round(t.perdidas/t.ini*100);
+  const head=`<div class="ef-head"><div class="ef-big"><div class="n">${pp} %</div>
+      <div class="l">de las <b>${nf(t.ini)}</b> plantas que entraron al túnel se han perdido.<br>
+      ${t.perdidos} de ${t.lotes} lotes se perdieron completos.</div></div>
+    ${barraEf(t)}
+    <div class="ef-ley"><span style="--c:${EF_COL.campo}">En campo <b>${nf(t.campo)}</b></span>
+      <span style="--c:${EF_COL.vivas}">Vivas en vivero hoy <b>${nf(t.vivas)}</b></span>
+      <span style="--c:${EF_COL.perd}">Perdidas <b>${nf(t.perdidas)}</b></span></div></div>`;
+  const clones=E.clones.map(c=>{
+    const open=efAbiertos.has(c.clon), p=Math.round(c.perdidas/c.ini*100);
+    const items=c.items.slice().sort((a,b)=>(b.perdido-a.perdido)||(b.enCurso-a.enCurso)||String(b.l.f_tunel).localeCompare(String(a.l.f_tunel)));
+    const tope=efTodos.has(c.clon)?items.length:6;
+    const lotes=items.slice(0,tope).map(e=>`<div class="ef-lote${e.perdido?' perd':''}" data-eflote="${esc(e.l.id)}">
+        <span class="f">${fCorta(String(e.l.f_tunel))}</span><span class="c">${esc(e.l.clon)} · ${cadenaLote(e)}</span>
+        <span class="e">${esc(estadoEfTxt(e))}</span>${e.revisar?'<span class="rv">revisar cifras</span>':''}</div>`).join('')+
+      (items.length>tope?`<button class="ef-mas" data-efmas="${esc(c.clon)}">Ver los ${items.length-tope} lotes restantes</button>`:'');
+    return `<details class="ef-clon" data-efclon="${esc(c.clon)}"${open?' open':''}><summary>
+        <div class="nom">${esc(etiqClonInv(c.clon))}<small>${c.lotes} lote${c.lotes===1?'':'s'} · entraron ${nf(c.ini)}</small></div>
+        ${barraEf(c)}
+        <div class="p">${p} %<small>perdido</small></div></summary>
+      <div class="ef-det"><div class="cad">En campo <b>${nf(c.campo)}</b> · vivas en vivero <b>${nf(c.vivas)}</b> · perdidas <b>${nf(c.perdidas)}</b>${c.perdidos?` · ${c.perdidos} lote${c.perdidos===1?'':'s'} perdido${c.perdidos===1?'':'s'} completo${c.perdidos===1?'':'s'}`:''}</div>
+        ${filasEtapaEf(c.et,false)}
+        <div class="ef-sub" style="margin-top:14px;font-size:14px">Lotes<span>toque uno para abrir su ficha</span></div>${lotes}</div></details>`;
+  }).join('');
+  return `<section class="ef"><div class="ef-top"><h3>Dónde se pierden las plantas</h3>
+      <span class="s">por fecha de entrada al túnel</span>${sel}</div>
+    ${head}
+    <div class="ef-sub">Pérdida por etapa<span>entraron contra salieron, solo lotes que ya pasaron esa etapa</span></div>
+    ${filasEtapaEf(t.et,true)}
+    <div class="ef-sub">Por clon<span>toque un clon para ver sus etapas y sus lotes</span></div>
+    ${clones}
+    ${t.revisar?`<div class="inv-nota">${t.revisar} lote${t.revisar===1?' tiene':'s tienen'} más plantas a la salida, o en el último conteo, que al entrar al túnel; se marcan «revisar cifras».</div>`:''}
+  </section>`;
+}
+function enlazarEficiencia(cuerpo){
+  const sp=cuerpo.querySelector('#ef-periodo');
+  if(sp) sp.addEventListener('change',e=>{ efPeriodo=e.target.value; renderInicio(); });
+  cuerpo.querySelectorAll('details.ef-clon').forEach(d=>d.addEventListener('toggle',()=>{
+    if(d.open) efAbiertos.add(d.dataset.efclon); else efAbiertos.delete(d.dataset.efclon); }));
+  cuerpo.querySelectorAll('[data-efmas]').forEach(b=>b.addEventListener('click',()=>{ efTodos.add(b.dataset.efmas); renderInicio(); }));
+  cuerpo.querySelectorAll('[data-eflote]').forEach(x=>x.addEventListener('click',()=>abrirLote(x.dataset.eflote)));
+}
 /* ── Inicio ── */
 let mesInicio=null;
 function mesesDisponibles(){
@@ -2565,8 +2786,7 @@ function renderInicio(){
   cuerpo.innerHTML=`<div class="inv-grid">${tiles}</div>
     <div class="inv-res"><b>Total en vivero: ${nf(d.totFin)} plantas</b> (${d1}: ${nf(d.totIni)} · ${varTxt(d.totIni,d.totFin)}).
       &nbsp;·&nbsp; <b>Estacas clonadas en ${MESES[+d.m.slice(5,7)-1]}: ${nf(est.total)}</b> en ${nf(est.lotes)} lote${est.lotes===1?'':'s'} nuevo${est.lotes===1?'':'s'}.</div>
-    <details class="inv-fold"><summary><b>Inventario por clon</b><span>cuántas plantas de cada clon hay en túnel, endurecimiento y polisombra</span></summary>
-      <div class="inv-tabla">${tablaPorClon(d)}</div></details>
+    ${panelEficiencia()}
     <details class="inv-fold"><summary><b>Campo por lote</b><span>vivas, en desarrollo, muertas y supervivencia</span></summary>
       <div class="inv-tabla">${tablaCampo(d)}</div></details>
     <details class="inv-fold"><summary><b>Estacas clonadas por clon</b><span>las que entraron a túnel en el mes</span></summary>
@@ -2577,6 +2797,7 @@ function renderInicio(){
         :'<div class="nota">No entraron lotes a túnel en este mes.</div>'}</div></details>
     <div class="inv-nota">Inicio del mes (${d1}): ${esc(d.fuente)}. Solo clones élite (sin Apodandra) · 1 contenedor vivo = 1 planta ·
       Variación = (${d.enCurso?'hoy':'cierre'} − ${d1}) ÷ ${d1} · En desarrollo = 30 cm o más, 7 hojas o más y amarrada.</div>`;
+  enlazarEficiencia(cuerpo);
 }
 document.getElementById('inv-mes').addEventListener('change',e=>{ mesInicio=e.target.value; renderInicio(); });
 document.getElementById('inv-pdf').addEventListener('click',()=>abrirInforme(mesInicio||hoyLocal().slice(0,7)));
@@ -3019,19 +3240,19 @@ function renderLotesPerdidos(){
   const ps=data.lotes.filter(l=>etapaDe(l)==='perdido').map(l=>{
     const x=estadoLote(l), c=conteosViv(l).filter(k=>k.f===x.fPerdido && totConteo(k)===0).pop();
     const d0=l.f_tunel, dur=(d0&&x.fPerdido)?Math.round((new Date(x.fPerdido)-new Date(d0))/864e5):null;
-    return {l,f:x.fPerdido,etapa:c?c.etapa:'',dur};
+    return {l,f:x.fPerdido,etapa:c?c.etapa:'',causa:c&&c.causa?c.causa:'',dur};
   }).sort((a,b)=>String(b.f).localeCompare(String(a.f)));
   const ini=l=>{ const r=recipEtapa(l,'ini'), tr=totRecip(r);
     return tr?`${r.bolsa} / ${r.j7c} / ${r.jc}`:(totEtapa(l,'ini')||'—'); };
   t.innerHTML= ps.length
     ? '<thead><tr><th></th><th>Clon</th><th>Tipo</th><th>F. túnel</th><th>Iniciales<br><span class="sm">bolsas / J7c / Jc</span></th>'+
-      '<th>Se perdió en</th><th>Fecha</th><th>Duró</th></tr></thead><tbody>'+
+      '<th>Se perdió en</th><th>Causa</th><th>Fecha</th><th>Duró</th></tr></thead><tbody>'+
       ps.map(p=>`<tr class="clickrow" data-pid="${esc(p.l.id)}">
         <td><button class="btn ghost" style="padding:3px 9px;font-size:13px">Ver</button></td>
         <td><b>Clon ${esc(p.l.clon)}</b></td><td>${esc(tipoDe(p.l).replace(' (patrón)',''))}</td>
-        <td>${fmtF(p.l.f_tunel)}</td><td>${ini(p.l)}</td><td>${ET[p.etapa]||'—'}</td>
+        <td>${fmtF(p.l.f_tunel)}</td><td>${ini(p.l)}</td><td>${ET[p.etapa]||'—'}</td><td>${esc(p.causa)||'—'}</td>
         <td>${fmtF(p.f)}</td><td>${p.dur===null?'—':p.dur+' días'}</td></tr>`).join('')+'</tbody>'
-    : '<tbody><tr><td><div class="empty"><b>Ningún lote perdido</b>Cuando registres un conteo en cero, el lote pasa aquí.</div></td></tr></tbody>';
+    : '<tbody><tr><td><div class="empty"><b>Ningún lote perdido</b>Cuando registre un lote perdido en su ficha, el lote pasa aquí.</div></td></tr></tbody>';
   t.querySelectorAll('tr[data-pid]').forEach(tr=>tr.addEventListener('click',()=>abrirLote(tr.dataset.pid)));
   resumenPlegado(cardDe(t), ps.length
     ? `${ps.length} lote(s) perdidos · ${ps.reduce((a,p)=>a+(num(totEtapa(p.l,'ini'))||0),0)} plántulas iniciales`
@@ -3817,7 +4038,9 @@ function abrirLote(id){
 function pintarEstadoFicha(l){
   const e=etapaDe(l), est=estadoLote(l), m=document.getElementById('l-meta');
   if(m){
-    if(e==='perdido') m.textContent=`Perdido el ${fmtF(est.fPerdido)} · para reactivarlo, borra el conteo en cero`;
+    if(e==='perdido'){ const cp=conteoPerdida(l);
+      m.textContent=`Perdido el ${fmtF(est.fPerdido)}`+(cp&&EF_NOM[cp.etapa]?` en ${EF_NOM[cp.etapa]}`:'')+
+        (cp&&cp.causa?` · ${cp.causa.toLowerCase()}`:'')+' · para deshacerlo, borre el registro en cero'; }
     else {
       const fe=fechaEtapa(l);
       m.textContent=`${ET_LABEL[e]} · desde ${fmtF(fe)} · ${diasDesde(fe)??'—'} días`+
@@ -3834,7 +4057,53 @@ function pintarEstadoFicha(l){
     const lig=Object.keys(data.puntos).filter(id=>data.puntos[id]&&data.puntos[id].lote_origen===l.id).length;
     if(lig) inf.innerHTML+=` · <b>${lig}</b> planta(s) del mapa salieron de este lote`;
   }
-  listaConteos(l); listaSiembras(l);
+  listaConteos(l); listaSiembras(l); pintarRecorrido(l); pintarPerdido(l);
+}
+/* recorrido del lote: cuántas entraron a cada etapa y dónde quedó */
+function pintarRecorrido(l){
+  const el=document.getElementById('l-recorrido'); if(!el) return;
+  const e=eficienciaLote(l), por={}; e.tramos.forEach(t=>por[t.k]=t);
+  const ult=e.tramos[e.tramos.length-1].k;
+  const celda=(k,nom)=>{ const t=por[k];
+    if(!t) return `<div class="vacia"><div class="l">${nom}</div><div class="n">—</div><div class="x">sin pase</div></div>`;
+    const perd=e.perdido && k===ult;
+    return `<div${perd?' class="perd"':''}><div class="l">${nom}</div><div class="n">${nf(t.ent)}</div>`+
+      `<div class="x">${perd?'perdido aquí':t.sal==null?nf(t.vivas)+(t.vivas===1?' viva hoy':' vivas hoy'):'entraron'}</div></div>`; };
+  el.innerHTML=EF_ETAPAS.map(([k,n])=>celda(k,n)).join('')+
+    `<div${e.campo>0?'':' class="vacia"'}><div class="l">Campo</div><div class="n">${e.campo>0?nf(e.campo):'—'}</div>`+
+    `<div class="x">${e.campo>0?'sembradas':e.perdido?'no llegó':'aún no'}</div></div>`;
+}
+/* bloque «Registrar lote perdido»: etapas a las que llegó el lote */
+let lpCausa='';
+function etapasAlcanzadas(l){
+  return EF_ETAPAS.filter(([k])=>k==='tunel'||(k==='ce'&&l.f_ce)||(k==='polis'&&l.f_polis));
+}
+function pintarPerdido(l){
+  const form=document.getElementById('lp-form'), hecho=document.getElementById('lp-hecho'); if(!form) return;
+  const est=estadoLote(l);
+  if(est.cerrado){
+    form.hidden=true; hecho.hidden=false;
+    const cp=conteoPerdida(l);
+    hecho.innerHTML= est.perdido
+      ? `<b>Lote perdido</b> el ${fmtF(est.fPerdido)}`+(cp&&EF_NOM[cp.etapa]?` en ${EF_NOM[cp.etapa]}`:'')+
+        (cp&&cp.causa?` · causa: ${esc(cp.causa)}`:'')+
+        `.<br><span class="sm">Si fue un error, borre con ✕ el registro en cero de la lista de conteos y el lote vuelve a quedar activo.</span>`
+      : `Ya no quedan plantas de este lote en el vivero (todo se sembró).`;
+    return;
+  }
+  form.hidden=false; hecho.hidden=true;
+  const es=etapasAlcanzadas(l), sel=document.getElementById('lp-etapa');
+  const hoy=ETAPA_CONTEO_OK.indexOf(est.etapa)>-1?est.etapa:es[es.length-1][0];
+  sel.innerHTML=es.map(([k,n])=>`<option value="${k}"${k===hoy?' selected':''}>${n}</option>`).join('');
+  document.getElementById('lp-etapa-info').textContent=
+    (est.nSiembras?`Ya se sembraron ${est.sembradas}; esto registra la pérdida de las ${est.total} que quedaban en vivero. `:'')+
+    (es.length<3?'Si murió en una etapa a la que el lote no tiene pase registrado, registre primero el pase (fecha y cuántas pasaron).':'');
+  lpCausa=''; document.getElementById('lp-nota').value=''; document.getElementById('lp-f').value=hoyLocal();
+  document.getElementById('lp-causas').innerHTML=CAUSAS_PERDIDA.map(c=>`<button type="button" data-lpcausa="${esc(c)}">${esc(c)}</button>`).join('');
+  document.querySelectorAll('[data-lpcausa]').forEach(b=>b.addEventListener('click',()=>{
+    lpCausa = lpCausa===b.dataset.lpcausa ? '' : b.dataset.lpcausa;
+    document.querySelectorAll('[data-lpcausa]').forEach(x=>x.classList.toggle('on',x.dataset.lpcausa===lpCausa));
+  }));
 }
 function refrescarTrasCambio(l){
   pintarEstadoFicha(l); renderViv(); renderLotes(); renderInicio(); renderLog();
@@ -3844,8 +4113,10 @@ function listaConteos(l){
   const cs=conteosViv(l).slice().sort((a,b)=>String(b.f||'').localeCompare(String(a.f||'')));
   const et=k=>(ETAPAS.find(e=>e[0]===k)||[,k])[1];
   el.innerHTML= cs.length
-    ? cs.map((c,i)=>`<div class="hist-item"><b>${fmtF(c.f)}</b> · ${et(c.etapa)} — ${totConteo(c)} vivas
-        <span class="sm">(${ent(c.bolsa)} bolsas · ${ent(c.j7c)} J7c · ${ent(c.jc)} Jc)</span>${c.nota?' · '+esc(c.nota):''}
+    ? cs.map((c,i)=>`<div class="hist-item"><b>${fmtF(c.f)}</b> · ${et(c.etapa)} — `+(c.perdido
+        ? `<b style="color:var(--muerta)">lote perdido, 0 vivas</b>${c.causa?' · '+esc(c.causa):''}${(()=>{ const n=c.causa?String(c.nota||'').replace(c.causa,'').replace(/^ · /,''):String(c.nota||''); return n?' · '+esc(n):''; })()}`
+        : `${totConteo(c)} vivas
+        <span class="sm">(${ent(c.bolsa)} bolsas · ${ent(c.j7c)} J7c · ${ent(c.jc)} Jc)</span>${c.nota?' · '+esc(c.nota):''}`)+`
         <button class="btn ghost" data-delcon="${i}" style="padding:1px 7px;font-size:11px;float:right">✕</button></div>`).join('')
     : '<div class="sinfo">Sin conteos registrados.</div>';
   el.querySelectorAll('[data-delcon]').forEach(b=>b.addEventListener('click',()=>{
@@ -3936,6 +4207,31 @@ document.getElementById('lc-add').addEventListener('click',()=>{
   ['lc-j7c','lc-jc','lc-bolsa','lc-nota','lc-f'].forEach(k=>{const e=document.getElementById(k); if(e)e.value='';});
   refrescarTrasCambio(l); toast((j7c+jc+bolsa)===0?'Conteo registrado · el lote pasa a Lotes perdidos':'Conteo registrado');
 });
+document.getElementById('lp-f-hoy').addEventListener('click',()=>{ document.getElementById('lp-f').value=hoyLocal(); });
+document.getElementById('lp-add').addEventListener('click',()=>{
+  const l=data.lotes.find(x=>x.id===loteId); if(!l){ toast('Abra un lote primero',true); return; }
+  const est=estadoLote(l);
+  if(est.cerrado){ toast('Este lote ya no tiene plantas en el vivero',true); return; }
+  const f=document.getElementById('lp-f').value, etapa=document.getElementById('lp-etapa').value;
+  const nota=document.getElementById('lp-nota').value.trim();
+  if(!f){ toast('Escriba la fecha real en que se perdió el lote',true); return; }
+  if(f>hoyLocal()){ toast('La fecha no puede ser futura',true); return; }
+  if(l.f_tunel && f<String(l.f_tunel)){ toast('La fecha es anterior a la entrada al túnel ('+fmtF(l.f_tunel)+')',true); return; }
+  const fEt={ce:l.f_ce,polis:l.f_polis}[etapa];
+  if(fEt && f<String(fEt)){ toast('La fecha es anterior a la entrada a '+EF_NOM[etapa]+' ('+fmtF(fEt)+')',true); return; }
+  const despues=conteosViv(l).filter(c=>String(c.f||'')>f && totConteo(c)>0);
+  if(despues.length){ toast(`Hay un conteo posterior (${fmtF(despues[0].f)}) con plantas vivas. Corríjalo antes de registrar la pérdida.`,true); return; }
+  const nom=(EF_ETAPAS.find(x=>x[0]===etapa)||[,etapa])[1];
+  const resto=est.nSiembras?`las ${est.total} plantas que quedaban`:`todas las plantas (${est.total})`;
+  if(!confirm(`¿Registrar el lote del clon ${l.clon} como perdido?\n\nFecha: ${fmtF(f)}\nEtapa: ${nom}`+
+      (lpCausa?`\nCausa: ${lpCausa}`:'')+`\n\nQueda en 0: se perdieron ${resto}. El lote no se borra.`)) return;
+  l.conteos=conteosDe(l);
+  l.conteos.push({f,etapa,j7c:0,jc:0,bolsa:0,nota:[lpCausa,nota].filter(Boolean).join(' · '),perdido:true,causa:lpCausa});
+  sucioLote(l.id);
+  logEvent('conteo',null,`Clon ${l.clon} · ${nom}: lote perdido, 0 vivas (${fmtF(f)})`+(lpCausa?` · ${lpCausa}`:'')+(nota?` · ${nota}`:''),'vivero');
+  refrescarTrasCambio(l);
+  toast(est.nSiembras?'Pérdida registrada · el lote queda sin plantas en vivero':'Lote registrado como perdido');
+});
 document.getElementById('ls-f-hoy').addEventListener('click',()=>{ document.getElementById('ls-f').value=today(); });
 document.getElementById('ls-add').addEventListener('click',()=>{
   const l=data.lotes.find(x=>x.id===loteId); if(!l){ toast('Abre un lote primero',true); return; }
@@ -3962,6 +4258,18 @@ document.getElementById('ls-add').addEventListener('click',()=>{
 document.getElementById('l-save').addEventListener('click',async()=>{
   const l=data.lotes.find(x=>x.id===loteId); if(!l)return;
   const g=k=>document.getElementById(k).value;
+  /* "pasaron 0" no sirve para cerrar un lote: se guardaría como fecha sin cantidades */
+  const ceroEn=[['ce','l-fce','l-jce','endurecimiento'],['polis','l-fpolis','l-ppolis','polisombra']].find(([e,fk,tk])=>{
+    if(!g(fk)) return false;
+    const escrito=['bolsa','j7c','jc'].map(x=>String(g('l-'+e+'-'+x)).trim()).filter(v=>v!=='');
+    const tot=escrito.length?escrito.reduce((t,v)=>t+num(v),0):(String(g(tk)).trim()===''?null:num(g(tk)));
+    return tot===0;
+  });
+  if(ceroEn){
+    toast(`Si no pasó ninguna planta a ${ceroEn[3]}, use «Registrar lote perdido» (más arriba). Un pase con 0 no se guarda.`,true);
+    const b=document.getElementById('lp-block'); if(b&&b.scrollIntoView) b.scrollIntoView({behavior:'smooth',block:'center'});
+    return;
+  }
   l.clon=g('l-clon').trim()||l.clon; l.tipo=g('l-tipo');
   l.f_tunel=g('l-ftunel'); l.epj=num(g('l-epj'))||2;
   const n7=num(g('l-j7c')), nc=num(g('l-jc'));
