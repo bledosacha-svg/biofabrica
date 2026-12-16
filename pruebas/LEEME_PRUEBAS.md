@@ -11,7 +11,8 @@ Estas pruebas abren `index.html` en un navegador simulado (jsdom), con una base 
 - `t-estado.js`: fecha real del cambio de estado (por ejemplo, cuándo murió la planta).
 - `t-nombre.js`: una persona que no está en la lista escribe su nombre y crea su PIN.
 - `t-perdido.js`: registrar un lote perdido (fecha real, etapa, causa) sin que el lote desaparezca, y deshacerlo.
-- `t-eficiencia.js`: panel de Inicio «Dónde se pierden las plantas»: entraron y salieron por etapa, por clon y por lote, con filtro por mes.
+- `t-eficiencia.js`: cálculo de eficiencia por lote y por clon que usa la ficha del lote (el panel de Inicio ya no existe).
+- `t-etapas.js`: Inicio por etapas: cortes del 15 y fin de mes, los seis recuadros (clonación, túnel, endurecimiento, polisombra, campo, desarrollo y producción) con inventario, ingreso, salida viva, pérdida, % éxito y rendimiento, el resumen y el informe de 2 hojas.
 
 ## Cómo correrlas
 
